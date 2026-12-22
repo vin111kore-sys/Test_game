@@ -12,7 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
 enum class Screen { Menu, Play, Scores, Settings }
-val Backdrop = Brush.verticalGradient(listOf(Color(0xFF3B1C5A), Color(0xFF12384A)))
+val Backdrop = Brush.verticalGradient(listOf(Color(0xFFB45A1E), Color(0xFF3A1505)))
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

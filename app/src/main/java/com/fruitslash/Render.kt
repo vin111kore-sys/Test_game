@@ -67,11 +67,21 @@ fun DrawScope.fruit(f: Fruit, cutFace: Boolean, angle: Float = 0f) {
     drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.75f), Color.Transparent), shine, f.r * 0.35f), f.r * 0.35f, shine)
 }
 
-fun DrawScope.knife(at: Offset, angle: Float) = withTransform({
+fun DrawScope.wood(h: Float) {
+    for (i in 0..5) {
+        val x = i * W / 6
+        drawRect(Color(if (i % 2 == 0) 0xFF9C4A1A else 0xFF8A3E14), Offset(x, 0f), Size(W / 6, h))
+        drawLine(Color(0xFF4A1E08), Offset(x, 0f), Offset(x, h), 3f)
+        for (j in 1..3) drawLine(Color(0x22000000), Offset(x + j * 16, (i * 97f + j * 131) % h), Offset(x + j * 16, (i * 97f + j * 131) % h + 160), 2f)
+    }
+    drawRect(Brush.radialGradient(listOf(Color(0x33FFC15E), Color(0xAA1C0700)), Offset(W / 2, h * 0.45f), h * 0.7f), size = Size(W, h))
+}
+
+fun DrawScope.knife(at: Offset, angle: Float, tint: Color) = withTransform({
     translate(at.x, at.y); rotate(angle, Offset.Zero)
     if (angle > 90f || angle < -90f) scale(1f, -1f, Offset.Zero)
 }) {
-    drawPath(blade, Brush.verticalGradient(listOf(Color(0xFF8795A1), Color.White, Color(0xFFB8C4CE)), -12f, 10f))
+    drawPath(blade, Brush.verticalGradient(listOf(tint, Color.White, tint), -12f, 10f))
     drawLine(Color.White, Offset(-24f, 5f), Offset(36f, 4f), 1.5f)
     drawRoundRect(Color(0xFFD4A53A), Offset(-32f, -13f), Size(8f, 25f), CornerRadius(3f))
     drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF9A5B2E), Color(0xFF3E1F0C)), -9f, 9f), Offset(-72f, -9f), Size(42f, 17f), CornerRadius(7f))
@@ -97,11 +107,15 @@ fun DrawScope.world(g: Game) {
     g.bodies.forEach { b ->
         withTransform({ translate(b.x, b.y) }) {
             val f = b.fruit
+            if (b.power == 1 || b.power == 2) drawCircle(Brush.radialGradient(listOf(
+                if (b.power == 1) Color(0xFF4FE3FF) else Color(0xFFFFE600), Color.Transparent), Offset.Zero, 70f), 70f, Offset.Zero)
             if (f == null) {
                 drawCircle(Color(0x55FF3030), 39f, Offset.Zero)
                 drawCircle(Color(0xFF171717), 30f, Offset.Zero)
-                drawLine(Color.Red, Offset(-12f, -12f), Offset(12f, 12f), 6f)
-                drawLine(Color.Red, Offset(12f, -12f), Offset(-12f, 12f), 6f)
+                drawCircle(Color.White, 13f, Offset(0f, -3f))
+                drawRoundRect(Color.White, Offset(-8f, 5f), Size(16f, 10f), CornerRadius(3f))
+                for (x in intArrayOf(-5, 5)) drawCircle(Color.Black, 4f, Offset(x.toFloat(), -3f))
+                drawCircle(Color.White.copy(alpha = 0.35f), 5f, Offset(-17f, -17f))
                 drawLine(Color(0xFFC9A36A), Offset(0f, -30f), Offset(10f, -45f), 5f)
                 drawCircle(Color.Yellow, 4f + (b.angle.toInt() and 3), Offset(10f, -45f))
             } else if (b.half == 0) {
@@ -110,8 +124,9 @@ fun DrawScope.world(g: Game) {
             }
             else rotate(b.cut + b.angle * 0.15f * b.half, Offset.Zero) {
                 clipRect(-90f, if (b.half < 0) -90f else 0f, 90f, if (b.half < 0) 0f else 90f) {
-                    rotate(b.angle - b.cut, Offset.Zero) { fruit(f, true, b.angle * (1 + 0.15f * b.half)) }
+                    rotate(b.angle - b.cut, Offset.Zero) { fruit(f, false, b.angle) }
                 }
+                scale(1f, 0.52f, Offset.Zero) { rotate(b.angle - b.cut, Offset.Zero) { fruit(f, true, b.angle) } }
             }
         }
     }

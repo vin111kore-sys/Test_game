@@ -62,6 +62,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
     Label("Settings", 34)
     Choice(if (music) "Music: on" else "Music: off") { music = !music; store.music = music; audio.syncMusic() }
     Choice(if (sfx) "Sound effects: on" else "Sound effects: off") { sfx = !sfx; store.sfx = sfx }
+    var blade by remember { mutableIntStateOf(store.blade) }
+    val open = Blade.entries.count { store.stat("fruit") >= it.need }
+    Choice("Blade: ${Blade.entries[blade].name}") { blade = (blade + 1) % open; store.blade = blade }
+    Blade.entries.getOrNull(open)?.let { Label("${it.name} unlocks at ${it.need} fruit sliced", 13) }
     Choice("Back", back)
 }
 
@@ -71,6 +75,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
     var paused by remember(round) { mutableStateOf(false) }
     var frame by remember { mutableLongStateOf(0L) }
     val trail = remember(round) { ArrayList<Pair<Offset, Long>>() }
+    val best = remember(round) { store.scores(mode).firstOrNull() ?: 0 }
+    val tint = Color(Blade.entries[store.blade].tint)
     var blade by remember(round) { mutableStateOf<Offset?>(null) }
     val heading = remember(round) { floatArrayOf(-45f) }
     LaunchedEffect(game, paused) {
@@ -112,11 +118,16 @@ import androidx.lifecycle.compose.LifecycleEventEffect
             val k = size.width / W
             game.height = size.height / k
             scale(k, Offset.Zero) {
+                wood(game.height)
                 world(game)
                 for (i in 1 until trail.size)
+                    {
+                    drawLine(tint.copy(alpha = 0.5f), trail[i - 1].first, trail[i].first, 24f * i / trail.size, StrokeCap.Round)
                     drawLine(Color.White, trail[i - 1].first, trail[i].first, 9f * i / trail.size, StrokeCap.Round)
-                if (!paused && !game.over) blade?.let { knife(it, heading[0]) }
+                }
+                if (!paused && !game.over) blade?.let { knife(it, heading[0], tint) }
             }
+            if (game.freeze > 0) drawRect(Color(0x334FD8FF))
             if (game.flash > 0) drawRect(Color.White.copy(alpha = game.flash))
         }
         Row(Modifier.fillMaxWidth().safeDrawingPadding().padding(16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -124,6 +135,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
             Label(if (mode == Mode.Classic) "♥".repeat(game.lives.coerceAtLeast(0)) else "${game.seconds}s", 28,
                 if (mode == Mode.Classic) Color(0xFFFF5C7A) else Color.White)
             TextButton({ if (!game.over) paused = true }) { Label("II", 26) }
+        }
+        Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Label("Best ${maxOf(best, game.score)}   •   Blast ${game.charge}/25", 15, Color(0xFFFFE15A))
+            LinearProgressIndicator({ game.charge / 25f }, Modifier.width(220.dp).height(8.dp), color = Color(0xFFFFB703))
         }
         if (paused || game.over) Box(Modifier.fillMaxSize().background(Color(0xCC14081F))) {
             Page {

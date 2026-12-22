@@ -24,7 +24,8 @@ enum class Sfx { Launch, Slice, Bomb, Combo }
 
 /** A fruit, bomb (fruit == null) or sliced half (half = -1 or 1). */
 class Body(val fruit: Fruit?, var x: Float, var y: Float, var vx: Float, var vy: Float,
-           var spin: Float, var angle: Float = 0f, val half: Int = 0, val cut: Float = 0f)
+           var spin: Float, var angle: Float = 0f, val half: Int = 0, val cut: Float = 0f,
+           val power: Int = 0) // 1 freeze, 2 double, 3 blast fruit
 class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val size: Float, val color: Color)
 class Splat(val at: Offset, val color: Color, val r: Float, var life: Float = 2.5f)
 class Popup(val text: String, val at: Offset, var life: Float = 1f)
@@ -40,6 +41,8 @@ class Game(val mode: Mode, private val play: (Sfx) -> Unit) {
     var seconds by mutableIntStateOf(mode.seconds); private set
     var over by mutableStateOf(false); private set
     var flash = 0f
+    var freeze = 0f; var doubled = 0f; var blast = 0f
+    var charge by mutableIntStateOf(0); private set
     var sliced = 0; var bombsHit = 0; var bestCombo = 0
     private var elapsed = 0f
     private var wait = 0.6f
@@ -53,36 +56,41 @@ class Game(val mode: Mode, private val play: (Sfx) -> Unit) {
         particles.removeAll { it.life <= 0 }
         splats.forEach { it.life -= dt }; splats.removeAll { it.life <= 0 }
         popups.forEach { it.life -= dt }; popups.removeAll { it.life <= 0 }
+        freeze -= dt; doubled -= dt; blast -= dt
+        val step = if (freeze > 0) dt * 0.4f else dt
         val it = bodies.iterator()
         while (it.hasNext()) {
             val b = it.next()
-            b.x += b.vx * dt; b.y += b.vy * dt; b.vy += G * dt; b.angle += b.spin * dt
+            b.x += b.vx * step; b.y += b.vy * step; b.vy += G * step; b.angle += b.spin * step
             if (b.y > height + 80 && b.vy > 0) {
                 it.remove()
-                if (mode == Mode.Classic && b.fruit != null && b.half == 0 && !over && --lives <= 0) finish()
+                if (mode == Mode.Classic && b.fruit != null && b.half == 0 && b.power != 3 && !over && --lives <= 0) finish()
             }
         }
         if (comboTime > 0) { comboTime -= dt; if (comboTime <= 0) endCombo() }
         if (over) return
-        elapsed += dt
+        elapsed += step
         if (mode.seconds > 0) {
             seconds = max(0, ceil(mode.seconds - elapsed).toInt())
             if (seconds == 0) { finish(); return }
         }
-        wait -= dt
-        if (wait <= 0) {
-            repeat(1 + Random.nextInt(min(4, 2 + (elapsed / 20).toInt()))) { spawn() }
+        wait -= step
+        if (blast > 0) {
+            if (wait <= 0) { spawn(true); wait = 0.18f }
+        } else if (wait <= 0) {
+            repeat(1 + Random.nextInt(min(4, 2 + (elapsed / 20).toInt()))) { spawn(false) }
             wait = max(0.9f, 1.9f - elapsed * 0.012f)
             play(Sfx.Launch)
         }
     }
 
-    private fun spawn() {
+    private fun spawn(blasting: Boolean) {
         val x = 50 + Random.nextFloat() * 300
         val rise = height * (0.55f + Random.nextFloat() * 0.25f)
-        val bomb = mode != Mode.Zen && Random.nextFloat() < 0.13f
+        val bomb = !blasting && mode != Mode.Zen && Random.nextFloat() < 0.13f
         bodies += Body(if (bomb) null else Fruit.entries.random(), x, height + 45,
-            (200 - x) * 0.35f + Random.nextFloat() * 60 - 30, -sqrt(2 * G * rise), Random.nextFloat() * 240 - 120)
+            (200 - x) * 0.35f + Random.nextFloat() * 60 - 30, -sqrt(2 * G * rise), Random.nextFloat() * 240 - 120,
+            power = if (blasting) 3 else if (!bomb && Random.nextFloat() < 0.07f) 1 + Random.nextInt(2) else 0)
     }
 
     fun swipe(a: Offset, b: Offset) {
@@ -90,7 +98,7 @@ class Game(val mode: Mode, private val play: (Sfx) -> Unit) {
         if (over || d.getDistance() < 2f) return
         for (body in bodies.toList()) {
             if (over) return
-            if (body.half != 0) continue
+            if (body.half != 0 || body !in bodies) continue
             val c = Offset(body.x, body.y)
             val t = (((c - a).x * d.x + (c - a).y * d.y) / d.getDistanceSquared()).coerceIn(0f, 1f)
             if ((a + d * t - c).getDistance() > (body.fruit?.r ?: 30f)) continue
@@ -104,7 +112,14 @@ class Game(val mode: Mode, private val play: (Sfx) -> Unit) {
             burst(c, Color(f.juice), 40)
             if (splats.size > 12) splats.removeAt(0)
             splats += Splat(c, Color(f.juice), f.r)
-            score++; sliced++; combo++; comboTime = 0.22f; comboAt = c
+            score += if (doubled > 0) 2 else 1; sliced++
+            if (body.power == 1) { freeze = 5f; popups += Popup("FREEZE!", c) }
+            if (body.power == 2) { doubled = 8f; popups += Popup("DOUBLE POINTS!", c) }
+            if (body.power != 3 && blast <= 0 && ++charge >= 25) {
+                charge = 0; blast = 5f; wait = 0f; score += 20
+                bodies.removeAll { it.fruit == null }
+                popups += Popup("FRUIT BLAST! +20", Offset(W / 2, height / 2)); play(Sfx.Combo)
+            } combo++; comboTime = 0.22f; comboAt = c
             play(Sfx.Slice)
         }
     }
