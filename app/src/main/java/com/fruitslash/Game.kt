@@ -1,0 +1,137 @@
+package com.fruitslash
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import kotlin.math.*
+import kotlin.random.Random
+
+const val W = 400f
+private const val G = 520f
+
+enum class Mode(val title: String, val seconds: Int, val rule: String) {
+    Classic("Classic", 0, "3 lives. Bombs end the run."),
+    Arcade("Arcade", 60, "60 seconds. Bombs cost 10."),
+    Zen("Zen", 90, "90 seconds. No bombs.")
+}
+enum class Fruit(val skin: Long, val flesh: Long, val r: Float) {
+    Apple(0xFFE5383B, 0xFFFFF1C9, 32f), Watermelon(0xFF2D8A46, 0xFFFF4D6D, 46f),
+    Orange(0xFFFF9500, 0xFFFFC65C, 33f), Banana(0xFFFFD93D, 0xFFFFF4B8, 40f),
+    Pineapple(0xFFE9A820, 0xFFFFE566, 42f), Strawberry(0xFFF01E4F, 0xFFFF8FA3, 28f),
+    Kiwi(0xFF8B5E34, 0xFF9BD64A, 29f)
+}
+enum class Sfx { Launch, Slice, Bomb, Combo }
+
+/** A fruit, bomb (fruit == null) or sliced half (half = -1 or 1). */
+class Body(val fruit: Fruit?, var x: Float, var y: Float, var vx: Float, var vy: Float,
+           var spin: Float, var angle: Float = 0f, val half: Int = 0, val cut: Float = 0f)
+class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val size: Float, val color: Color)
+class Splat(val at: Offset, val color: Color, val r: Float, var life: Float = 2.5f)
+class Popup(val text: String, val at: Offset, var life: Float = 1f)
+
+class Game(val mode: Mode, private val play: (Sfx) -> Unit) {
+    var height = 800f
+    val bodies = ArrayList<Body>()
+    val particles = ArrayList<Particle>()
+    val splats = ArrayList<Splat>()
+    val popups = ArrayList<Popup>()
+    var score by mutableIntStateOf(0); private set
+    var lives by mutableIntStateOf(3); private set
+    var seconds by mutableIntStateOf(mode.seconds); private set
+    var over by mutableStateOf(false); private set
+    var flash = 0f
+    var sliced = 0; var bombsHit = 0; var bestCombo = 0
+    private var elapsed = 0f
+    private var wait = 0.6f
+    private var combo = 0
+    private var comboTime = 0f
+    private var comboAt = Offset.Zero
+
+    fun update(dt: Float) {
+        flash = max(0f, flash - dt * 2)
+        for (p in particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += G * dt; p.life -= dt }
+        particles.removeAll { it.life <= 0 }
+        splats.forEach { it.life -= dt }; splats.removeAll { it.life <= 0 }
+        popups.forEach { it.life -= dt }; popups.removeAll { it.life <= 0 }
+        val it = bodies.iterator()
+        while (it.hasNext()) {
+            val b = it.next()
+            b.x += b.vx * dt; b.y += b.vy * dt; b.vy += G * dt; b.angle += b.spin * dt
+            if (b.y > height + 80 && b.vy > 0) {
+                it.remove()
+                if (mode == Mode.Classic && b.fruit != null && b.half == 0 && !over && --lives <= 0) finish()
+            }
+        }
+        if (comboTime > 0) { comboTime -= dt; if (comboTime <= 0) endCombo() }
+        if (over) return
+        elapsed += dt
+        if (mode.seconds > 0) {
+            seconds = max(0, ceil(mode.seconds - elapsed).toInt())
+            if (seconds == 0) { finish(); return }
+        }
+        wait -= dt
+        if (wait <= 0) {
+            repeat(1 + Random.nextInt(min(4, 2 + (elapsed / 20).toInt()))) { spawn() }
+            wait = max(0.9f, 1.9f - elapsed * 0.012f)
+            play(Sfx.Launch)
+        }
+    }
+
+    private fun spawn() {
+        val x = 50 + Random.nextFloat() * 300
+        val rise = height * (0.55f + Random.nextFloat() * 0.25f)
+        val bomb = mode != Mode.Zen && Random.nextFloat() < 0.13f
+        bodies += Body(if (bomb) null else Fruit.entries.random(), x, height + 45,
+            (200 - x) * 0.35f + Random.nextFloat() * 60 - 30, -sqrt(2 * G * rise), Random.nextFloat() * 240 - 120)
+    }
+
+    fun swipe(a: Offset, b: Offset) {
+        val d = b - a
+        if (over || d.getDistance() < 2f) return
+        for (body in bodies.toList()) {
+            if (over) return
+            if (body.half != 0) continue
+            val c = Offset(body.x, body.y)
+            val t = (((c - a).x * d.x + (c - a).y * d.y) / d.getDistanceSquared()).coerceIn(0f, 1f)
+            if ((a + d * t - c).getDistance() > (body.fruit?.r ?: 30f)) continue
+            bodies.remove(body)
+            val f = body.fruit
+            if (f == null) { explode(c); continue }
+            val cut = atan2(d.y, d.x)
+            for (side in intArrayOf(-1, 1)) bodies += Body(f, body.x, body.y,
+                body.vx - sin(cut) * 110 * side, body.vy * 0.4f + cos(cut) * 110 * side,
+                side * 150f, body.angle, side, Math.toDegrees(cut.toDouble()).toFloat())
+            burst(c, Color(f.flesh), 22)
+            if (splats.size > 12) splats.removeAt(0)
+            splats += Splat(c, Color(if (f == Fruit.Apple) f.skin else f.flesh), f.r)
+            score++; sliced++; combo++; comboTime = 0.22f; comboAt = c
+            play(Sfx.Slice)
+        }
+    }
+
+    private fun endCombo() {
+        if (combo >= 3) {
+            score += combo; bestCombo = max(bestCombo, combo)
+            popups += Popup("COMBO x$combo  +$combo", comboAt); play(Sfx.Combo)
+        }
+        combo = 0
+    }
+
+    private fun burst(at: Offset, color: Color, n: Int) = repeat(n) {
+        if (particles.size < 250) {
+            val a = Random.nextFloat() * 6.28f; val s = 40 + Random.nextFloat() * 220
+            particles += Particle(at.x, at.y, cos(a) * s, sin(a) * s, 0.4f + Random.nextFloat() * 0.5f, 2 + Random.nextFloat() * 4, color)
+        }
+    }
+
+    private fun explode(at: Offset) {
+        play(Sfx.Bomb); flash = 1f; bombsHit++; combo = 0
+        burst(at, Color(0xFFFFB703), 40); burst(at, Color.DarkGray, 30)
+        when (mode) {
+            Mode.Classic -> finish()
+            else -> { score = max(0, score - 10); popups += Popup("-10", at) }
+        }
+    }
+
+    private fun finish() { endCombo(); over = true }
+}
