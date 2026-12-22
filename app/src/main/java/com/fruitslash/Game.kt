@@ -119,7 +119,8 @@ class Game(val mode: Mode, private val play: (Sfx) -> Unit) {
                 charge = 0; blast = 5f; wait = 0f; score += 20
                 bodies.removeAll { it.fruit == null }
                 popups += Popup("FRUIT BLAST! +20", Offset(W / 2, height / 2)); play(Sfx.Combo)
-            } combo++; comboTime = 0.22f; comboAt = c
+            }
+            combo++; comboTime = 0.22f; comboAt = c
             play(Sfx.Slice)
         }
     }
