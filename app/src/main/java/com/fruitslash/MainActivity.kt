@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
-enum class Screen { Menu, Play, Scores, Settings }
+enum class Screen { Menu, Play, Scores, Settings, Shop }
 val Backdrop = Brush.verticalGradient(listOf(Color(0xFFB45A1E), Color(0xFF3A1505)))
 
 class MainActivity : ComponentActivity() {
@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
                 when (screen) {
                     Screen.Menu -> Menu(onPlay = { mode = it; screen = Screen.Play }, onGo = { screen = it })
                     Screen.Play -> PlayScreen(mode, store, audio) { screen = Screen.Menu }
+                    Screen.Shop -> Shop(store) { screen = Screen.Menu }
                     Screen.Scores -> Scores(store) { screen = Screen.Menu }
                     Screen.Settings -> Settings(store, audio) { screen = Screen.Menu }
                 }

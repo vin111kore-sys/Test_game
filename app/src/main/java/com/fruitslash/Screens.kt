@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
     Spacer(Modifier.height(20.dp))
     Mode.entries.forEach { m -> Choice(m.title) { onPlay(m) }; Label(m.rule, 13) }
     Spacer(Modifier.height(20.dp))
+    Choice("Blade shop") { onGo(Screen.Shop) }
     Choice("High scores") { onGo(Screen.Scores) }
     Choice("Settings") { onGo(Screen.Settings) }
 }
@@ -62,16 +63,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
     Label("Settings", 34)
     Choice(if (music) "Music: on" else "Music: off") { music = !music; store.music = music; audio.syncMusic() }
     Choice(if (sfx) "Sound effects: on" else "Sound effects: off") { sfx = !sfx; store.sfx = sfx }
-    var blade by remember { mutableIntStateOf(store.blade) }
-    val open = Blade.entries.count { store.stat("fruit") >= it.need }
-    Choice("Blade: ${Blade.entries[blade].name}") { blade = (blade + 1) % open; store.blade = blade }
-    Blade.entries.getOrNull(open)?.let { Label("${it.name} unlocks at ${it.need} fruit sliced", 13) }
     Choice("Back", back)
 }
 
 @Composable fun PlayScreen(mode: Mode, store: Store, audio: Audio, quit: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
-    val game = remember(round) { Game(mode, audio::play) }
+    val game = remember(round) { Game(mode, Blade.entries[store.blade], audio::play) }
     var paused by remember(round) { mutableStateOf(false) }
     var frame by remember { mutableLongStateOf(0L) }
     val trail = remember(round) { ArrayList<Pair<Offset, Long>>() }
@@ -137,14 +134,15 @@ import androidx.lifecycle.compose.LifecycleEventEffect
             TextButton({ if (!game.over) paused = true }) { Label("II", 26) }
         }
         Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Label("Best ${maxOf(best, game.score)}   •   Blast ${game.charge}/25", 15, Color(0xFFFFE15A))
-            LinearProgressIndicator({ game.charge / 25f }, Modifier.width(220.dp).height(8.dp), color = Color(0xFFFFB703))
+            Label("Best ${maxOf(best, game.score)}   •   Blast ${game.charge}/${game.blastTarget}", 15, Color(0xFFFFE15A))
+            LinearProgressIndicator({ game.charge.toFloat() / game.blastTarget }, Modifier.width(220.dp).height(8.dp), color = Color(0xFFFFB703))
         }
         if (paused || game.over) Box(Modifier.fillMaxSize().background(Color(0xCC14081F))) {
             Page {
                 Label(if (game.over) "Game over" else "Paused", 40)
                 if (game.over) {
                     Label("Score: ${game.score}", 28, Color(0xFFFFE15A))
+                    Label("+${game.coins} coins", 22, Color(0xFFFFC400))
                     Label("Fruit: ${game.sliced}   Best combo: ${game.bestCombo}")
                     Choice("Play again") { round++ }
                 } else Choice("Resume") { paused = false }

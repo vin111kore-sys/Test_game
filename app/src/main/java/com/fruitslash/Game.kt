@@ -30,7 +30,7 @@ class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var lif
 class Splat(val at: Offset, val color: Color, val r: Float, var life: Float = 2.5f)
 class Popup(val text: String, val at: Offset, var life: Float = 1f)
 
-class Game(val mode: Mode, private val play: (Sfx) -> Unit) {
+class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> Unit) {
     var height = 800f
     val bodies = ArrayList<Body>()
     val particles = ArrayList<Particle>()
@@ -41,6 +41,8 @@ class Game(val mode: Mode, private val play: (Sfx) -> Unit) {
     var seconds by mutableIntStateOf(mode.seconds); private set
     var over by mutableStateOf(false); private set
     var flash = 0f
+    val blastTarget = if (blade == Blade.Royal) 18 else 25
+    val coins get() = (sliced / 2 + bestCombo * 2) * (if (blade == Blade.Gold) 2 else 1)
     var freeze = 0f; var doubled = 0f; var blast = 0f
     var charge by mutableIntStateOf(0); private set
     var sliced = 0; var bombsHit = 0; var bestCombo = 0
@@ -57,7 +59,7 @@ class Game(val mode: Mode, private val play: (Sfx) -> Unit) {
         splats.forEach { it.life -= dt }; splats.removeAll { it.life <= 0 }
         popups.forEach { it.life -= dt }; popups.removeAll { it.life <= 0 }
         freeze -= dt; doubled -= dt; blast -= dt
-        val step = if (freeze > 0) dt * 0.4f else dt
+        val step = dt * (if (freeze > 0) 0.4f else 1f) * (if (blade == Blade.Time) 0.85f else 1f)
         val it = bodies.iterator()
         while (it.hasNext()) {
             val b = it.next()
@@ -113,9 +115,9 @@ class Game(val mode: Mode, private val play: (Sfx) -> Unit) {
             if (splats.size > 12) splats.removeAt(0)
             splats += Splat(c, Color(f.juice), f.r)
             score += if (doubled > 0) 2 else 1; sliced++
-            if (body.power == 1) { freeze = 5f; popups += Popup("FREEZE!", c) }
-            if (body.power == 2) { doubled = 8f; popups += Popup("DOUBLE POINTS!", c) }
-            if (body.power != 3 && blast <= 0 && ++charge >= 25) {
+            if (body.power == 1) { freeze = if (blade == Blade.Ocean) 8f else 5f; popups += Popup("FREEZE!", c) }
+            if (body.power == 2) { doubled = if (blade == Blade.Jade) 14f else 8f; popups += Popup("DOUBLE POINTS!", c) }
+            if (body.power != 3 && blast <= 0 && ++charge >= blastTarget) {
                 charge = 0; blast = 5f; wait = 0f; score += 20
                 bodies.removeAll { it.fruit == null }
                 popups += Popup("FRUIT BLAST! +20", Offset(W / 2, height / 2)); play(Sfx.Combo)
