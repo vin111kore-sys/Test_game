@@ -14,11 +14,11 @@ enum class Mode(val title: String, val seconds: Int, val rule: String) {
     Arcade("Arcade", 60, "60 seconds. Bombs cost 10."),
     Zen("Zen", 90, "90 seconds. No bombs.")
 }
-enum class Fruit(val skin: Long, val flesh: Long, val r: Float) {
-    Apple(0xFFE5383B, 0xFFFFF1C9, 32f), Watermelon(0xFF2D8A46, 0xFFFF4D6D, 46f),
-    Orange(0xFFFF9500, 0xFFFFC65C, 33f), Banana(0xFFFFD93D, 0xFFFFF4B8, 40f),
-    Pineapple(0xFFE9A820, 0xFFFFE566, 42f), Strawberry(0xFFF01E4F, 0xFFFF8FA3, 28f),
-    Kiwi(0xFF8B5E34, 0xFF9BD64A, 29f)
+enum class Fruit(val skin: Long, val flesh: Long, val r: Float, val juice: Long) {
+    Apple(0xFFE5383B, 0xFFFFF1C9, 32f, 0xFFF4D35E), Watermelon(0xFF2D8A46, 0xFFFF4D6D, 46f, 0xFFFF1744),
+    Orange(0xFFFF9500, 0xFFFFC65C, 33f, 0xFFFF9100), Banana(0xFFFFD93D, 0xFFFFF4B8, 40f, 0xFFFFE066),
+    Pineapple(0xFFE9A820, 0xFFFFE566, 42f, 0xFFFFD000), Strawberry(0xFFF01E4F, 0xFFFF8FA3, 28f, 0xFFE8003A),
+    Kiwi(0xFF8B5E34, 0xFF9BD64A, 29f, 0xFF7CD321)
 }
 enum class Sfx { Launch, Slice, Bomb, Combo }
 
@@ -101,9 +101,9 @@ class Game(val mode: Mode, private val play: (Sfx) -> Unit) {
             for (side in intArrayOf(-1, 1)) bodies += Body(f, body.x, body.y,
                 body.vx - sin(cut) * 110 * side, body.vy * 0.4f + cos(cut) * 110 * side,
                 side * 150f, body.angle, side, Math.toDegrees(cut.toDouble()).toFloat())
-            burst(c, Color(f.flesh), 22)
+            burst(c, Color(f.juice), 40)
             if (splats.size > 12) splats.removeAt(0)
-            splats += Splat(c, Color(if (f == Fruit.Apple) f.skin else f.flesh), f.r)
+            splats += Splat(c, Color(f.juice), f.r)
             score++; sliced++; combo++; comboTime = 0.22f; comboAt = c
             play(Sfx.Slice)
         }

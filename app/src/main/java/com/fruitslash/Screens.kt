@@ -71,6 +71,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
     var paused by remember(round) { mutableStateOf(false) }
     var frame by remember { mutableLongStateOf(0L) }
     val trail = remember(round) { ArrayList<Pair<Offset, Long>>() }
+    var blade by remember(round) { mutableStateOf<Offset?>(null) }
+    val heading = remember(round) { floatArrayOf(-45f) }
     LaunchedEffect(game, paused) {
         var last = 0L
         while (!paused) withFrameNanos { now ->
@@ -89,16 +91,21 @@ import androidx.lifecycle.compose.LifecycleEventEffect
             if (!paused) awaitEachGesture {
                 val k = W / size.width
                 var prev = awaitFirstDown().position * k
+                blade = prev
                 while (true) {
                     val c = awaitPointerEvent().changes.first()
                     if (!c.pressed) break
                     val next = c.position * k
                     game.swipe(prev, next)
                     trail.add(next to frame)
+                    val d = next - prev
+                    if (d.getDistance() > 2f) heading[0] = Math.toDegrees(kotlin.math.atan2(d.y, d.x).toDouble()).toFloat()
+                    blade = next
                     prev = next
                     c.consume()
                 }
                 trail.clear()
+                blade = null
             }
         }) {
             frame // redraw each frame without recomposing
@@ -108,6 +115,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
                 world(game)
                 for (i in 1 until trail.size)
                     drawLine(Color.White, trail[i - 1].first, trail[i].first, 9f * i / trail.size, StrokeCap.Round)
+                if (!paused && !game.over) blade?.let { knife(it, heading[0]) }
             }
             if (game.flash > 0) drawRect(Color.White.copy(alpha = game.flash))
         }
