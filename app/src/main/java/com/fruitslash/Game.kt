@@ -12,7 +12,8 @@ private const val G = 520f
 enum class Mode(val title: String, val seconds: Int, val rule: String) {
     Classic("Classic", 0, "3 lives. Bombs end the run."),
     Arcade("Arcade", 60, "60 seconds. Bombs cost 10."),
-    Zen("Zen", 90, "90 seconds. No bombs.")
+    Zen("Zen", 90, "90 seconds. No bombs."),
+    Endless("Endless", 0, "No timer. Finish from pause.")
 }
 enum class Fruit(val skin: Long, val flesh: Long, val r: Float, val juice: Long) {
     Apple(0xFFE5383B, 0xFFFFF1C9, 32f, 0xFFF4D35E), Watermelon(0xFF2D8A46, 0xFFFF4D6D, 46f, 0xFFFF1744),
@@ -45,6 +46,7 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
     val coins get() = (sliced / 2 + bestCombo * 2) * (if (blade == Blade.Gold) 2 else 1)
     var freeze = 0f; var doubled = 0f; var blast = 0f
     var charge by mutableIntStateOf(0); private set
+    val counts = IntArray(Fruit.entries.size)
     var sliced = 0; var bombsHit = 0; var bestCombo = 0
     private var elapsed = 0f
     private var wait = 0.6f
@@ -114,6 +116,7 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
             burst(c, Color(f.juice), 40)
             if (splats.size > 12) splats.removeAt(0)
             splats += Splat(c, Color(f.juice), f.r)
+            body.fruit?.let { counts[it.ordinal]++ }
             score += if (doubled > 0) 2 else 1; sliced++
             if (body.power == 1) { freeze = if (blade == Blade.Ocean) 8f else 5f; popups += Popup("FREEZE!", c) }
             if (body.power == 2) { doubled = if (blade == Blade.Jade) 14f else 8f; popups += Popup("DOUBLE POINTS!", c) }
@@ -150,6 +153,8 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
             else -> { score = max(0, score - 10); popups += Popup("-10", at) }
         }
     }
+
+    fun end() { if (!over) finish() }
 
     private fun finish() { endCombo(); over = true }
 }

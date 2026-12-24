@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,7 +28,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 }
 
 @Composable fun Page(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxSize().safeDrawingPadding().padding(20.dp), Arrangement.Center, Alignment.CenterHorizontally, content)
+    Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.Center, Alignment.CenterHorizontally, content)
 
 @Composable fun Menu(onPlay: (Mode) -> Unit, onGo: (Screen) -> Unit) = Page {
     Canvas(Modifier.fillMaxWidth().height(130.dp)) {
@@ -38,6 +40,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
     Spacer(Modifier.height(20.dp))
     Mode.entries.forEach { m -> Choice(m.title) { onPlay(m) }; Label(m.rule, 13) }
     Spacer(Modifier.height(20.dp))
+    Choice("Daily challenges") { onGo(Screen.Daily) }
     Choice("Blade shop") { onGo(Screen.Shop) }
     Choice("High scores") { onGo(Screen.Scores) }
     Choice("Settings") { onGo(Screen.Settings) }
@@ -85,9 +88,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
             frame = now
         }
     }
-    LaunchedEffect(game, game.over) { if (game.over) store.record(game) }
+    var bonus by remember(round) { mutableIntStateOf(0) }
+    LaunchedEffect(game, game.over) { if (game.over) bonus = store.record(game) }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { if (!game.over) paused = true }
     BackHandler { if (game.over) quit() else paused = !paused }
+
 
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize().pointerInput(game, paused) {
@@ -129,7 +134,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
         }
         Row(Modifier.fillMaxWidth().safeDrawingPadding().padding(16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Label("${game.score}", 36, Color(0xFFFFE15A))
-            Label(if (mode == Mode.Classic) "♥".repeat(game.lives.coerceAtLeast(0)) else "${game.seconds}s", 28,
+            Label(if (mode == Mode.Classic) "♥".repeat(game.lives.coerceAtLeast(0)) else if (mode == Mode.Endless) "∞" else "${game.seconds}s", 28,
                 if (mode == Mode.Classic) Color(0xFFFF5C7A) else Color.White)
             TextButton({ if (!game.over) paused = true }) { Label("II", 26) }
         }
@@ -143,10 +148,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
                 if (game.over) {
                     Label("Score: ${game.score}", 28, Color(0xFFFFE15A))
                     Label("+${game.coins} coins", 22, Color(0xFFFFC400))
+                    if (bonus > 0) Label("Daily challenge: +$bonus coins", 18, Color(0xFF3DE08A))
                     Label("Fruit: ${game.sliced}   Best combo: ${game.bestCombo}")
                     Choice("Play again") { round++ }
                 } else Choice("Resume") { paused = false }
-                Choice("Main menu", quit)
+                if (mode == Mode.Endless && !game.over) Choice("Finish and save") { game.end() }
+                else Choice("Main menu", quit)
             }
         }
     }

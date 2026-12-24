@@ -19,13 +19,32 @@ class Store(context: Context) {
     }
     fun scores(m: Mode) = p.getString(m.name, "")!!.split(",").mapNotNull { it.toIntOrNull() }
     fun stat(key: String) = p.getInt(key, 0)
-    fun record(g: Game) {
+    fun progress(day: Long, i: Int) = if (p.getLong("day", 0) == day) p.getInt("daily$i", 0) else 0
+
+    private fun updateDaily(g: Game): Int {
+        val day = today()
+        val edit = p.edit()
+        var reward = 0
+        challenges(day).forEachIndexed { i, c ->
+            val old = progress(day, i)
+            val new = if (c.total) old + c.value(g) else maxOf(old, c.value(g))
+            if (old < c.target && new >= c.target) reward += c.reward
+            edit.putInt("daily$i", new)
+        }
+        edit.putLong("day", day).apply()
+        return reward
+    }
+
+    /** Saves a finished game and returns the daily challenge coins it earned. */
+    fun record(g: Game): Int {
+        val reward = updateDaily(g)
         val top = (scores(g.mode) + g.score).sortedDescending().take(5)
-        coins += g.coins
+        coins += g.coins + reward
         p.edit().putString(g.mode.name, top.joinToString(","))
             .putInt("games", stat("games") + 1).putInt("fruit", stat("fruit") + g.sliced)
             .putInt("bombs", stat("bombs") + g.bombsHit).putInt("combo", maxOf(stat("combo"), g.bestCombo))
             .apply()
+        return reward
     }
 }
 
