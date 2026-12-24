@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
             BackHandler(screen != Screen.Menu && screen != Screen.Play) { screen = Screen.Menu }
             Box(Modifier.fillMaxSize().background(Backdrop)) {
                 when (screen) {
-                    Screen.Menu -> Menu(onPlay = { mode = it; screen = Screen.Play }, onGo = { screen = it })
+                    Screen.Menu -> Menu(store, onPlay = { mode = it; screen = Screen.Play }, onGo = { screen = it })
                     Screen.Play -> PlayScreen(mode, store, audio) { screen = Screen.Menu }
                     Screen.Daily -> DailyScreen(store) { screen = Screen.Menu }
                     Screen.Shop -> Shop(store) { screen = Screen.Menu }

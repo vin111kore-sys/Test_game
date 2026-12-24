@@ -38,15 +38,9 @@ class Audio(context: Context, private val store: Store) {
             Sfx.Bomb to wav("bomb", 0.9f) { low += (noise() - low) * 0.08f; (low * 3 + tone(55f, it)) * exp(-it * 4) },
             Sfx.Combo to wav("combo", 0.45f) { tone(floatArrayOf(523f, 659f, 784f)[(it / 0.15f).toInt().coerceAtMost(2)], it) * 0.5f }
         ).mapValues { pool.load(it.value, 1) }
-        val notes = floatArrayOf(262f, 330f, 392f, 440f, 392f, 330f, 294f, 330f, 220f, 262f, 330f, 392f, 330f, 294f, 262f, 196f)
-        music = MediaPlayer().apply {
-            setDataSource(wav("music", notes.size * 0.25f) {
-                val i = (it / 0.25f).toInt() % notes.size
-                val local = it % 0.25f
-                tone(notes[i], local) * exp(-local * 12) * 0.35f + tone(notes[i / 4 * 4] / 2, it) * 0.08f
-            })
+        music = MediaPlayer.create(context, R.raw.theme).apply {
             isLooping = true
-            prepare()
+            setVolume(0.7f, 0.7f)
         }
     }
 

@@ -30,22 +30,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 @Composable fun Page(content: @Composable ColumnScope.() -> Unit) = Column(
     Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.Center, Alignment.CenterHorizontally, content)
 
-@Composable fun Menu(onPlay: (Mode) -> Unit, onGo: (Screen) -> Unit) = Page {
-    Canvas(Modifier.fillMaxWidth().height(130.dp)) {
-        listOf(Fruit.Orange, Fruit.Watermelon, Fruit.Strawberry).forEachIndexed { i, f ->
-            translate(size.width * (i + 1) / 4, size.height / 2) { scale(density * 1.1f, Offset.Zero) { fruit(f, i == 1) } }
-        }
-    }
-    Label("Fruit Slash", 48, Color(0xFFFFE15A))
-    Spacer(Modifier.height(20.dp))
-    Mode.entries.forEach { m -> Choice(m.title) { onPlay(m) }; Label(m.rule, 13) }
-    Spacer(Modifier.height(20.dp))
-    Choice("Daily challenges") { onGo(Screen.Daily) }
-    Choice("Blade shop") { onGo(Screen.Shop) }
-    Choice("High scores") { onGo(Screen.Scores) }
-    Choice("Settings") { onGo(Screen.Settings) }
-}
-
 @Composable fun Scores(store: Store, back: () -> Unit) = Page {
     Label("High scores", 34)
     Mode.entries.forEach { m ->
