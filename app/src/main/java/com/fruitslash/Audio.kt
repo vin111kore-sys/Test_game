@@ -2,6 +2,9 @@ package com.fruitslash
 
 import android.content.Context
 import android.media.*
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -47,7 +50,16 @@ class Audio(context: Context, private val store: Store) {
         }
     }
 
-    fun play(s: Sfx) { if (store.sfx) pool.play(ids.getValue(s), 1f, 1f, 1, 0, 1f) }
+    private val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+
+    @Suppress("DEPRECATION")
+    private fun buzz() {
+        val pattern = longArrayOf(0, 250, 80, 150)
+        if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
+        else vibrator.vibrate(pattern, -1)
+    }
+
+    fun play(s: Sfx) { if (s == Sfx.Bomb) buzz(); if (store.sfx) pool.play(ids.getValue(s), 1f, 1f, 1, 0, 1f) }
     fun syncMusic() { if (store.music) music.start() else pauseMusic() }
     fun pauseMusic() { if (music.isPlaying) music.pause() }
     fun release() { pool.release(); music.release() }

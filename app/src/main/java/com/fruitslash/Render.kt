@@ -1,71 +1,35 @@
 package com.fruitslash
 
+import android.content.res.Resources
+import android.graphics.BitmapFactory
 import android.graphics.Paint
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
 import kotlin.math.*
 
-private val leaf = Color(0xFF52B847)
-private fun path(block: Path.() -> Unit) = Path().apply(block)
-private val berry = path { moveTo(0f, 30f); cubicTo(-22f, 16f, -38f, -8f, -24f, -22f); cubicTo(-12f, -30f, 12f, -30f, 24f, -22f); cubicTo(38f, -8f, 22f, 16f, 0f, 30f) }
-private val banana = path { moveTo(-42f, -12f); quadraticTo(0f, 18f, 42f, -20f); quadraticTo(22f, 36f, -10f, 26f); quadraticTo(-34f, 18f, -42f, -12f) }
-private val blade = path { moveTo(-24f, -10f); lineTo(22f, -10f); quadraticTo(46f, -8f, 56f, 4f); quadraticTo(20f, 12f, -24f, 9f); close() }
-private val crown = path { moveTo(-18f, -36f); lineTo(-22f, -66f); lineTo(-6f, -50f); lineTo(0f, -72f); lineTo(8f, -50f); lineTo(22f, -66f); lineTo(18f, -36f); close() }
 private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 26f; isFakeBoldText = true }
 
-private val drop = path { moveTo(-3.2f, 0f); quadraticTo(-1f, -1f, 0f, -1f); cubicTo(1.35f, -1f, 1.35f, 1f, 0f, 1f); quadraticTo(-1f, 1f, -3.2f, 0f) }
+private val drop = Path().apply { moveTo(-3.2f, 0f); quadraticTo(-1f, -1f, 0f, -1f); cubicTo(1.35f, -1f, 1.35f, 1f, 0f, 1f); quadraticTo(-1f, 1f, -3.2f, 0f) }
 
-private fun DrawScope.shape(f: Fruit, b: Brush) {
-    when (f) {
-        Fruit.Banana -> drawPath(banana, b)
-        Fruit.Strawberry -> drawPath(berry, b)
-        Fruit.Pineapple -> drawOval(b, Offset(-31f, -42f), Size(62f, 84f))
-        else -> drawCircle(b, f.r, Offset.Zero)
+/** Pre-rendered art. Each image covers 150 x 150 world units, centred on the object. */
+object Sprites {
+    private val images = HashMap<String, ImageBitmap>()
+    fun load(res: Resources, pkg: String) {
+        val names = Fruit.entries.flatMap { listOf(it.name.lowercase(), it.name.lowercase() + "_cut") } +
+            Blade.entries.indices.map { "knife$it" }
+        for (n in names) images[n] = BitmapFactory.decodeResource(res, res.getIdentifier(n, "drawable", pkg)).asImageBitmap()
     }
+    operator fun get(n: String) = images.getValue(n)
 }
 
-/** The light stays at the top left of the screen while the fruit spins. */
-fun DrawScope.fruit(f: Fruit, cutFace: Boolean, angle: Float = 0f) {
-    val a = Math.toRadians(-angle.toDouble())
-    val cs = cos(a).toFloat(); val sn = sin(a).toFloat()
-    val light = Offset((-cs + sn) * f.r * 0.4f, (-sn - cs) * f.r * 0.4f)
-    val skin = Color(f.skin)
-    if (f == Fruit.Pineapple) drawPath(crown, Brush.verticalGradient(listOf(leaf, Color(0xFF1F6B2A)), -72f, -36f))
-    shape(f, Brush.radialGradient(listOf(lerp(skin, Color.White, 0.45f), skin, lerp(skin, Color.Black, 0.5f)), light, f.r * 1.9f))
-    if (cutFace) {
-        scale(0.88f, Offset.Zero) { shape(f, SolidColor(lerp(Color(f.flesh), Color.White, 0.65f))) }
-        scale(0.78f, Offset.Zero) { shape(f, Brush.radialGradient(listOf(lerp(Color(f.flesh), Color.White, 0.3f), Color(f.flesh), lerp(Color(f.flesh), Color(f.juice), 0.6f)), Offset.Zero, f.r)) }
-        if (f == Fruit.Orange || f == Fruit.Kiwi) for (i in 0..9) rotate(i * 36f, Offset.Zero) { drawLine(Color(0xAAFFF6D8), Offset.Zero, Offset(0f, f.r * 0.72f), 1.8f) }
-        if (f == Fruit.Kiwi) drawCircle(Color(0xFFF2F7D0), 8f, Offset.Zero)
-        if (f == Fruit.Watermelon || f == Fruit.Kiwi || f == Fruit.Apple) for (i in 0..7)
-            rotate(i * 45f, Offset.Zero) { drawOval(Color(0xFF32180F), Offset(-2f, f.r * 0.34f), Size(4f, 7f)) }
-        drawCircle(Color.White.copy(alpha = 0.6f), 3f, light * 0.6f)
-        return
-    }
-    when (f) {
-        Fruit.Watermelon -> for (x in -2..2) drawOval(Color(0xFF145226), Offset(x * 17f - 4, -40f + x * x * 4), Size(8f, 80f - x * x * 8))
-        Fruit.Pineapple -> for (i in -2..2) {
-            drawLine(Color(0xFF8A5200), Offset(-25f, i * 14f - 12), Offset(25f, i * 14f + 12), 2.5f)
-            drawLine(Color(0xFF8A5200), Offset(-25f, i * 14f + 12), Offset(25f, i * 14f - 12), 2.5f)
-        }
-        Fruit.Orange, Fruit.Kiwi -> for (i in 1..24) drawCircle(Color.Black.copy(alpha = 0.15f), 1.3f,
-            Offset(cos(i * 2.4f), sin(i * 2.4f)) * (f.r * 0.18f * sqrt(i.toFloat())))
-        Fruit.Strawberry -> {
-            for (x in -1..1) for (y in -1..1) drawOval(Color(0xFFFFE08A), Offset(x * 11f + y * 3 - 1.5f, y * 11f - 2), Size(3f, 5f))
-            drawOval(leaf, Offset(-18f, -31f), Size(36f, 11f))
-        }
-        Fruit.Apple -> {
-            drawLine(Color(0xFF5A3418), Offset(0f, -27f), Offset(4f, -43f), 4f, StrokeCap.Round)
-            drawOval(leaf, Offset(4f, -44f), Size(19f, 10f))
-        }
-        else -> {}
-    }
-    // shading over the texture, then a glossy highlight
-    shape(f, Brush.radialGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.5f), center = light, radius = f.r * 1.8f))
-    val shine = if (f == Fruit.Banana) Offset(8f, 16f) else light * 0.9f
-    drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.75f), Color.Transparent), shine, f.r * 0.35f), f.r * 0.35f, shine)
-}
+private fun DrawScope.sprite(name: String, alpha: Float = 1f, filter: ColorFilter? = null) =
+    drawImage(Sprites[name], dstOffset = IntOffset(-75, -75), dstSize = IntSize(150, 150),
+        alpha = alpha, colorFilter = filter, filterQuality = FilterQuality.Medium)
+
+fun DrawScope.fruit(f: Fruit, cutFace: Boolean) = sprite(f.name.lowercase() + if (cutFace) "_cut" else "")
 
 fun DrawScope.wood(h: Float) {
     for (i in 0..5) {
@@ -81,11 +45,7 @@ fun DrawScope.knife(at: Offset, angle: Float, tint: Color) = withTransform({
     translate(at.x, at.y); rotate(angle, Offset.Zero)
     if (angle > 90f || angle < -90f) scale(1f, -1f, Offset.Zero)
 }) {
-    drawPath(blade, Brush.verticalGradient(listOf(tint, Color.White, tint), -12f, 10f))
-    drawLine(Color.White, Offset(-24f, 5f), Offset(36f, 4f), 1.5f)
-    drawRoundRect(Color(0xFFD4A53A), Offset(-32f, -13f), Size(8f, 25f), CornerRadius(3f))
-    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFF9A5B2E), Color(0xFF3E1F0C)), -9f, 9f), Offset(-72f, -9f), Size(42f, 17f), CornerRadius(7f))
-    for (x in intArrayOf(-62, -45)) drawCircle(Color(0xFFE8D8A8), 2.5f, Offset(x.toFloat(), 0f))
+    sprite("knife" + Blade.entries.indexOfFirst { Color(it.tint) == tint }.coerceAtLeast(0))
 }
 
 fun DrawScope.world(g: Game) {
@@ -119,14 +79,14 @@ fun DrawScope.world(g: Game) {
                 drawLine(Color(0xFFC9A36A), Offset(0f, -30f), Offset(10f, -45f), 5f)
                 drawCircle(Color.Yellow, 4f + (b.angle.toInt() and 3), Offset(10f, -45f))
             } else if (b.half == 0) {
-                translate(9f, 14f) { rotate(b.angle, Offset.Zero) { shape(f, SolidColor(Color(0x40000000))) } }
-                rotate(b.angle, Offset.Zero) { fruit(f, false, b.angle) }
+                translate(9f, 14f) { rotate(b.angle, Offset.Zero) { sprite(f.name.lowercase(), 0.3f, ColorFilter.tint(Color.Black)) } }
+                rotate(b.angle, Offset.Zero) { fruit(f, false) }
             }
             else rotate(b.cut + b.angle * 0.15f * b.half, Offset.Zero) {
                 clipRect(-90f, if (b.half < 0) -90f else 0f, 90f, if (b.half < 0) 0f else 90f) {
-                    rotate(b.angle - b.cut, Offset.Zero) { fruit(f, false, b.angle) }
+                    rotate(b.angle - b.cut, Offset.Zero) { fruit(f, false) }
                 }
-                scale(1f, 0.52f, Offset.Zero) { rotate(b.angle - b.cut, Offset.Zero) { fruit(f, true, b.angle) } }
+                scale(1f, 0.52f, Offset.Zero) { rotate(b.angle - b.cut, Offset.Zero) { fruit(f, true) } }
             }
         }
     }

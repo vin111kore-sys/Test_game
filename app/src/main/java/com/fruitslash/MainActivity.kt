@@ -17,6 +17,7 @@ val Backdrop = Brush.verticalGradient(listOf(Color(0xFFB45A1E), Color(0xFF3A1505
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Sprites.load(resources, packageName)
         val store = Store(this)
         val audio = Audio(this, store).also { this.audio = it }
         setContent {
