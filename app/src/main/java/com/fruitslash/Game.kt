@@ -21,7 +21,10 @@ enum class Fruit(val skin: Long, val flesh: Long, val r: Float, val juice: Long)
     Pineapple(0xFFE9A820, 0xFFFFE566, 42f, 0xFFFFD000), Strawberry(0xFFF01E4F, 0xFFFF8FA3, 28f, 0xFFE8003A),
     Kiwi(0xFF8B5E34, 0xFF9BD64A, 29f, 0xFF7CD321)
 }
-enum class Sfx { Launch, Slice, Bomb, Combo }
+enum class Sfx { Launch, Slice, Bomb, Combo, Coin }
+
+/** A coin flying from a cut fruit to the wallet; t runs from 0 to 1 (negative = waiting). */
+class Coin(val from: Offset, var t: Float)
 
 /** A fruit, bomb (fruit == null) or sliced half (half = -1 or 1). */
 class Body(val fruit: Fruit?, var x: Float, var y: Float, var vx: Float, var vy: Float,
@@ -42,6 +45,15 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
     var seconds by mutableIntStateOf(mode.seconds); private set
     var over by mutableStateOf(false); private set
     var flash = 0f
+    val flyers = ArrayList<Coin>()
+    var wallet = Offset(40f, 110f)
+    var landed by mutableIntStateOf(0); private set
+    private var minted = 0
+
+    private fun mint(at: Offset) {
+        var i = 0
+        while (minted < coins) { flyers += Coin(at, -0.12f * i++); minted++ }
+    }
     val blastTarget = if (blade == Blade.Royal) 18 else 25
     val coins get() = (sliced / 2 + bestCombo * 2) * (if (blade == Blade.Gold) 2 else 1)
     var freeze = 0f; var doubled = 0f; var blast = 0f
@@ -60,6 +72,9 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
         particles.removeAll { it.life <= 0 }
         splats.forEach { it.life -= dt }; splats.removeAll { it.life <= 0 }
         popups.forEach { it.life -= dt }; popups.removeAll { it.life <= 0 }
+        for (c in flyers) c.t += dt * 1.5f
+        val arrived = flyers.count { it.t >= 1f }
+        if (arrived > 0) { flyers.removeAll { it.t >= 1f }; landed += arrived; play(Sfx.Coin) }
         freeze -= dt; doubled -= dt; blast -= dt
         val step = dt * (if (freeze > 0) 0.4f else 1f) * (if (blade == Blade.Time) 0.85f else 1f)
         val it = bodies.iterator()
@@ -127,6 +142,7 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
             }
             combo++; comboTime = 0.22f; comboAt = c
             play(Sfx.Slice)
+            mint(c)
         }
     }
 
@@ -134,6 +150,7 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
         if (combo >= 3) {
             score += combo; bestCombo = max(bestCombo, combo)
             popups += Popup("COMBO x$combo  +$combo", comboAt); play(Sfx.Combo)
+            mint(comboAt)
         }
         combo = 0
     }

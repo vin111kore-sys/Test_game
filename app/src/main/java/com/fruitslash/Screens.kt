@@ -2,7 +2,12 @@ package com.fruitslash
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.layout.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -61,6 +66,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
     val trail = remember(round) { ArrayList<Pair<Offset, Long>>() }
     val best = remember(round) { store.scores(mode).firstOrNull() ?: 0 }
     val tint = Color(Blade.entries[store.blade].tint)
+    val saved = remember(round) { store.coins }
+    val bump = remember { Animatable(1f) }
+    LaunchedEffect(game.landed) { if (game.landed > 0) { bump.snapTo(1.3f); bump.animateTo(1f) } }
+    var canvasWidth by remember { mutableFloatStateOf(1f) }
     var blade by remember(round) { mutableStateOf<Offset?>(null) }
     val heading = remember(round) { floatArrayOf(-45f) }
     LaunchedEffect(game, paused) {
@@ -102,6 +111,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
         }) {
             frame // redraw each frame without recomposing
             val k = size.width / W
+            canvasWidth = size.width
             game.height = size.height / k
             scale(k, Offset.Zero) {
                 wood(game.height)
@@ -117,7 +127,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
             if (game.flash > 0) drawRect(Color.White.copy(alpha = game.flash))
         }
         Row(Modifier.fillMaxWidth().safeDrawingPadding().padding(16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Label("${game.score}", 36, Color(0xFFFFE15A))
+            Column {
+                Label("${game.score}", 36, Color(0xFFFFE15A))
+                Row(Modifier.onGloballyPositioned { game.wallet = it.boundsInRoot().center * (W / canvasWidth) }
+                    .scale(bump.value).background(Color(0xDD2B1208), RoundedCornerShape(50))
+                    .border(2.dp, Color(0xFFFFD43B), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    Label("🪙 ${saved + game.landed}", 18, Color(0xFFFFD43B))
+                }
+            }
             Label(if (mode == Mode.Classic) "♥".repeat(game.lives.coerceAtLeast(0)) else if (mode == Mode.Endless) "∞" else "${game.seconds}s", 28,
                 if (mode == Mode.Classic) Color(0xFFFF5C7A) else Color.White)
             TextButton({ if (!game.over) paused = true }) { Label("II", 26) }
@@ -137,7 +154,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
                     Choice("Play again") { round++ }
                 } else Choice("Resume") { paused = false }
                 if (mode == Mode.Endless && !game.over) Choice("Finish and save") { game.end() }
-                else Choice("Main menu", quit)
+                else Choice("Main menu") {
+                    if (!game.over && game.sliced > 0) store.record(game) // keep the coins already shown
+                    quit()
+                }
             }
         }
     }

@@ -36,6 +36,7 @@ class Audio(context: Context, private val store: Store) {
             Sfx.Launch to wav("launch", 0.25f) { tone(180 + 500 * it, it) * (0.25f - it) },
             Sfx.Slice to wav("slice", 0.18f) { noise() * exp(-it * 25) * 0.7f + tone(1400 - 4000 * it, it) * (0.18f - it) },
             Sfx.Bomb to wav("bomb", 0.9f) { low += (noise() - low) * 0.08f; (low * 3 + tone(55f, it)) * exp(-it * 4) },
+            Sfx.Coin to wav("coin", 0.16f) { tone(if (it < 0.05f) 988f else 1319f, it) * exp(-it * 18) * 0.5f },
             Sfx.Combo to wav("combo", 0.45f) { tone(floatArrayOf(523f, 659f, 784f)[(it / 0.15f).toInt().coerceAtMost(2)], it) * 0.5f }
         ).mapValues { pool.load(it.value, 1) }
         music = MediaPlayer.create(context, R.raw.theme).apply {

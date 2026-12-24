@@ -100,6 +100,19 @@ fun DrawScope.world(g: Game) {
             drawCircle(Color.White, 0.3f, Offset(0.2f, -0.35f), alpha * 0.8f)
         }
     }
+    g.flyers.forEach { c ->
+        if (c.t >= 0f) {
+            val u = c.t * c.t
+            val mid = Offset(c.from.x + 90f, c.from.y - 60f)
+            val at = c.from * ((1 - u) * (1 - u)) + mid * (2 * u * (1 - u)) + g.wallet * (u * u)
+            withTransform({ translate(at.x, at.y); scale(0.35f + 0.65f * abs(cos(c.t * 14f)), 1f, Offset.Zero) }) {
+                drawCircle(Color(0x66FFE066), 17f, Offset.Zero)
+                drawCircle(Color(0xFFB7791F), 12f, Offset.Zero)
+                drawCircle(Color(0xFFFFD43B), 9.5f, Offset.Zero)
+                drawCircle(Color(0xFFFFF3B0), 3.5f, Offset(-2f, -2f))
+            }
+        }
+    }
     g.popups.forEach {
         text.color = android.graphics.Color.argb((it.life * 255).toInt().coerceIn(0, 255), 255, 230, 90)
         drawContext.canvas.nativeCanvas.drawText(it.text, it.at.x.coerceIn(100f, 300f), it.at.y - (1 - it.life) * 50, text)
