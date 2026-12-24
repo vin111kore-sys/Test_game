@@ -15,13 +15,13 @@ class Challenge(val text: String, val target: Int, val reward: Int, val total: B
 
 private val pool = listOf(
     Challenge("Slice 100 fruit", 100, 40, true) { it.sliced },
-    Challenge("Slice 25 oranges", 25, 50, true) { it.counts[Fruit.Orange.ordinal] },
+    Challenge("Slice 12 oranges", 12, 50, true) { it.counts[Fruit.Orange.ordinal] },
     Challenge("Score 40 in one game", 40, 40, false) { it.score },
     Challenge("Make a 4 fruit combo", 4, 30, false) { it.bestCombo },
     Challenge("Play 3 games", 3, 25, true) { 1 },
-    Challenge("Slice 15 watermelons", 15, 45, true) { it.counts[Fruit.Watermelon.ordinal] },
+    Challenge("Slice 8 watermelons", 8, 45, true) { it.counts[Fruit.Watermelon.ordinal] },
     Challenge("Score 30 with no bomb hit (not Zen)", 30, 60, false) { if (it.bombsHit == 0 && it.mode != Mode.Zen) it.score else 0 },
-    Challenge("Slice 20 strawberries", 20, 45, true) { it.counts[Fruit.Strawberry.ordinal] }
+    Challenge("Slice 10 strawberries", 10, 45, true) { it.counts[Fruit.Strawberry.ordinal] }
 )
 
 /** Day number in the phone's time zone, so challenges change at local midnight. */

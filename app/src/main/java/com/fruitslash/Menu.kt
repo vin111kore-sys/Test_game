@@ -31,7 +31,7 @@ private val gold = Color(0xFFFFD43B)
             scale(k, Offset.Zero) {
                 wood(h)
                 Fruit.entries.forEachIndexed { i, f ->
-                    val y = h + 80 - ((time + i * 0.143f) % 1f) * (h + 160)
+                    val y = h + 80 - ((time + i * 0.0625f) % 1f) * (h + 160)
                     translate(30f + (i * 137) % 340, y) {
                         rotate(time * 360f * (if (i % 2 == 0) 1 else -1) + i * 50, Offset.Zero) {
                             scale(0.75f, Offset.Zero) { fruit(f, i % 3 == 0) }
