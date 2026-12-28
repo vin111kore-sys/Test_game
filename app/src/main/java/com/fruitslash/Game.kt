@@ -14,7 +14,8 @@ enum class Mode(val title: String, val seconds: Int, val rule: String) {
     Classic("Classic", 0, "3 lives. Bombs end the run."),
     Arcade("Arcade", 60, "60 seconds. Bombs cost 10."),
     Zen("Zen", 90, "90 seconds. No bombs."),
-    Endless("Endless", 0, "No timer. Finish from pause.")
+    Endless("Endless", 0, "No timer. Finish from pause."),
+    Stage("Stage", 45, "Reach the goal in time.")
 }
 enum class Fruit(val skin: Long, val flesh: Long, val r: Float, val juice: Long) {
     Apple(0xFFE5383B, 0xFFFFF1C9, 32f, 0xFFF4D35E), Watermelon(0xFF2D8A46, 0xFFFF4D6D, 46f, 0xFFFF1744),
@@ -40,7 +41,8 @@ class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var lif
 class Splat(val at: Offset, val color: Color, val r: Float, var life: Float = 2.5f)
 class Popup(val text: String, val at: Offset, var life: Float = 1f)
 
-class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> Unit) {
+class Game(val mode: Mode, private val blade: Blade, val stage: Int,
+           private val fruits: List<Fruit>, private val play: (Sfx) -> Unit) {
     val height = SIDE
     var width = 890f
     val bodies = ArrayList<Body>()
@@ -52,6 +54,11 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
     var seconds by mutableIntStateOf(mode.seconds); private set
     var over by mutableStateOf(false); private set
     var flash = 0f
+    var combos = 0; private set
+    private var timeUp = false
+    val goal = Goal(stage)
+    /** 0 = failed. Stars only count when the full time was survived. */
+    val stars get() = if (!timeUp) 0 else (1..3).count { goal.value(this) >= goal.need(it) }
     val flyers = ArrayList<Coin>()
     var wallet = Offset(40f, 110f)
     var landed by mutableIntStateOf(0); private set
@@ -98,14 +105,14 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
         elapsed += step
         if (mode.seconds > 0) {
             seconds = max(0, ceil(mode.seconds - elapsed).toInt())
-            if (seconds == 0) { finish(); return }
+            if (seconds == 0) { finish(); timeUp = true; return }
         }
         wait -= step
         if (blast > 0) {
             if (wait <= 0) { spawn(true); wait = 0.18f }
         } else if (wait <= 0) {
-            repeat(1 + Random.nextInt(min(4, 2 + (elapsed / 20).toInt()))) { spawn(false) }
-            wait = max(0.9f, 1.9f - elapsed * 0.012f)
+            repeat(1 + Random.nextInt(min(4, 2 + ((elapsed + stage * 2) / 20).toInt()))) { spawn(false) }
+            wait = max(0.9f, 1.9f - (elapsed + stage * 2) * 0.012f)
             play(Sfx.Launch)
         }
     }
@@ -114,7 +121,7 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
         val x = 80 + Random.nextFloat() * (width - 160)
         val rise = height * (0.6f + Random.nextFloat() * 0.25f)
         val bomb = !blasting && mode != Mode.Zen && Random.nextFloat() < 0.13f
-        bodies += Body(if (bomb) null else Fruit.entries.random(), x, height + 45,
+        bodies += Body(if (bomb) null else fruits.random(), x, height + 45,
             (width / 2 - x) * 0.25f + Random.nextFloat() * 60 - 30, -sqrt(2 * G * rise), Random.nextFloat() * 240 - 120,
             power = if (blasting) 3 else if (!bomb && Random.nextFloat() < 0.07f) 1 + Random.nextInt(2) else 0)
     }
@@ -155,7 +162,7 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
 
     private fun endCombo() {
         if (combo >= 3) {
-            score += combo; bestCombo = max(bestCombo, combo)
+            score += combo; bestCombo = max(bestCombo, combo); combos++
             popups += Popup("COMBO x$combo  +$combo", comboAt); play(Sfx.Combo)
             mint(comboAt)
         }
@@ -174,6 +181,7 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
         burst(at, Color(0xFFFFB703), 40); burst(at, Color.DarkGray, 30)
         when (mode) {
             Mode.Classic -> finish()
+            Mode.Stage -> if (--lives <= 0) finish()
             else -> { score = max(0, score - 10); popups += Popup("-10", at) }
         }
     }

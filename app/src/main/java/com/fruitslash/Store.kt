@@ -19,6 +19,17 @@ class Store(context: Context) {
     }
     fun scores(m: Mode) = p.getString(m.name, "")!!.split(",").mapNotNull { it.toIntOrNull() }
     fun stat(key: String) = p.getInt(key, 0)
+    fun stars(n: Int) = p.getInt("star$n", 0)
+    fun cleared() = (1..STAGES).takeWhile { stars(it) > 0 }.size
+    private fun finishStage(g: Game): Int {
+        if (g.mode != Mode.Stage) return 0
+        val old = stars(g.stage)
+        val new = g.stars
+        if (new <= old) return 0
+        p.edit().putInt("star${g.stage}", new).apply()
+        return (new - old) * 10 + if (old == 0) 20 else 0
+    }
+
     fun progress(day: Long, i: Int) = if (p.getLong("day", 0) == day) p.getInt("daily$i", 0) else 0
 
     private fun updateDaily(g: Game): Int {
@@ -37,7 +48,7 @@ class Store(context: Context) {
 
     /** Saves a finished game and returns the daily challenge coins it earned. */
     fun record(g: Game): Int {
-        val reward = updateDaily(g)
+        val reward = updateDaily(g) + finishStage(g)
         val top = (scores(g.mode) + g.score).sortedDescending().take(5)
         coins += g.coins + reward
         p.edit().putString(g.mode.name, top.joinToString(","))

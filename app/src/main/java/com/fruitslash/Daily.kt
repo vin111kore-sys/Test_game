@@ -22,7 +22,7 @@ private val pool = listOf(
     Challenge("Play 3 games", 3, 25, true) { 1 },
     Challenge("Slice 8 watermelons", 8, 45, true) { it.counts[Fruit.Watermelon.ordinal] },
     Challenge("Score 30 with no bomb hit (not Zen)", 30, 60, false) { if (it.bombsHit == 0 && it.mode != Mode.Zen) it.score else 0 },
-    Challenge("Slice 10 strawberries", 10, 45, true) { it.counts[Fruit.Strawberry.ordinal] }
+    Challenge("Slice 10 bananas", 10, 45, true) { it.counts[Fruit.Banana.ordinal] }
 )
 
 /** Day number in the phone's time zone, so challenges change at local midnight. */

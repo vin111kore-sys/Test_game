@@ -37,7 +37,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 
 @Composable fun Scores(store: Store, back: () -> Unit) = Frame("High scores", back) {
     Row(Modifier.fillMaxWidth()) {
-        Mode.entries.forEach { m ->
+        Mode.entries.filter { it != Mode.Stage }.forEach { m ->
             Column(Modifier.weight(1f).padding(5.dp).height(180.dp).panel(Color(0xFFB7791F)).padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Label(m.title, 20, Gold)
@@ -70,9 +70,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
         Switch(on, change)
     }
 
-@Composable fun PlayScreen(mode: Mode, store: Store, audio: Audio, quit: () -> Unit) {
+@Composable fun PlayScreen(mode: Mode, store: Store, audio: Audio, stage: Int, quit: () -> Unit) {
+    var level by remember { mutableIntStateOf(stage) }
     var round by remember { mutableIntStateOf(0) }
-    val game = remember(round) { Game(mode, Blade.entries[store.blade], audio::play) }
+    val game = remember(round) { Game(mode, Blade.entries[store.blade], level, fruitsAfter(store.cleared()), audio::play) }
     var paused by remember(round) { mutableStateOf(false) }
     var frame by remember { mutableLongStateOf(0L) }
     val trail = remember(round) { ArrayList<Pair<Offset, Long>>() }
@@ -93,6 +94,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
             frame = now
         }
     }
+    val before = remember(round) { store.cleared() }
     var bonus by remember(round) { mutableIntStateOf(0) }
     LaunchedEffect(game, game.over) { if (game.over) bonus = store.record(game) }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { if (!game.over) paused = true }
@@ -147,7 +149,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
                     Label("🪙 ${saved + game.landed}", 18, Color(0xFFFFD43B))
                 }
             }
-            Label(if (mode == Mode.Classic) "♥".repeat(game.lives.coerceAtLeast(0)) else if (mode == Mode.Endless) "∞" else "${game.seconds}s", 28,
+            if (mode == Mode.Stage) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Label("♥".repeat(game.lives.coerceAtLeast(0)) + "  ${game.seconds}s", 22, Color(0xFFFF8FA3))
+                game.score // redraw the goal when the score changes
+                Label("Stage $level: ${game.goal.value(game)}/${game.goal.target} ${game.goal.unit}", 15)
+            } else Label(if (mode == Mode.Classic) "♥".repeat(game.lives.coerceAtLeast(0)) else if (mode == Mode.Endless) "∞" else "${game.seconds}s", 28,
                 if (mode == Mode.Classic) Color(0xFFFF5C7A) else Color.White)
             TextButton({ if (!game.over) paused = true }) { Label("II", 26) }
         }
@@ -158,16 +164,21 @@ import androidx.lifecycle.compose.LifecycleEventEffect
         }
         if (paused || game.over) Box(Modifier.fillMaxSize().background(Color(0xCC14081F))) {
             Page {
-                Label(if (game.over) "Game over" else "Paused", 40)
+                Label(if (!game.over) "Paused" else if (mode != Mode.Stage) "Game over"
+                    else if (game.stars > 0) "Cleared  " + "★".repeat(game.stars) else "Stage failed", 36)
+                val fresh = rewards.getOrNull(level / 2 - 1)
+                if (game.over && mode == Mode.Stage && level % 2 == 0 && before == level - 1 && game.stars > 0 && fresh != null)
+                    Label("New fruit unlocked: ${fresh.name}!", 22, Leaf)
                 if (game.over) {
                     Label("Score: ${game.score}", 28, Color(0xFFFFE15A))
                     Label("+${game.coins} coins", 22, Color(0xFFFFC400))
-                    if (bonus > 0) Label("Daily challenge: +$bonus coins", 18, Color(0xFF3DE08A))
+                    if (bonus > 0) Label("Bonus: +$bonus coins", 18, Color(0xFF3DE08A))
                     Label("Fruit: ${game.sliced}   Best combo: ${game.bestCombo}")
+                    if (mode == Mode.Stage && game.stars > 0 && level < STAGES) Choice("Next stage") { level++; round++ }
                     Choice("Play again") { round++ }
                 } else Choice("Resume") { paused = false }
                 if (mode == Mode.Endless && !game.over) Choice("Finish and save") { game.end() }
-                else Choice("Main menu") {
+                else Choice(if (mode == Mode.Stage) "Stage map" else "Main menu") {
                     if (!game.over && game.sliced > 0) store.record(game) // keep the coins already shown
                     quit()
                 }

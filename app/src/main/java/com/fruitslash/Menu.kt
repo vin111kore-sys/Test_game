@@ -77,7 +77,10 @@ private val gold = Color(0xFFFFD43B)
             }
             Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.Center) {
             // modes
-            Mode.entries.chunked(2).forEach { pair ->
+            Box(Modifier.fillMaxWidth().padding(5.dp).panel(Leaf).clickable { onGo(Screen.Stages) }.padding(10.dp), Alignment.Center) {
+                Label("🗺️  STAGES   ${store.cleared()}/$STAGES", 22, gold)
+            }
+            Mode.entries.filter { it != Mode.Stage }.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth()) {
                     pair.forEach { m -> ModeCard(m, store.scores(m).firstOrNull() ?: 0, Modifier.weight(1f)) { onPlay(m) } }
                 }
@@ -106,6 +109,7 @@ private val gold = Color(0xFFFFD43B)
         Mode.Arcade -> Color(0xFF7B3FE4) to Fruit.Pineapple
         Mode.Zen -> Color(0xFF12965A) to Fruit.Kiwi
         Mode.Endless -> Color(0xFF1677D2) to Fruit.Orange
+        Mode.Stage -> Color(0xFFB7791F) to Fruit.Banana
     }
     Column(modifier.padding(5.dp).shadow(8.dp, RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp))
         .background(Brush.verticalGradient(listOf(lerp(color, Color.White, 0.25f), lerp(color, Color.Black, 0.3f))))

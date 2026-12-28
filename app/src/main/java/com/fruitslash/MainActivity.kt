@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 
-enum class Screen { Menu, Play, Scores, Settings, Shop, Daily }
+enum class Screen { Menu, Play, Scores, Settings, Shop, Daily, Stages }
 val Backdrop = Brush.verticalGradient(listOf(Color(0xFFB45A1E), Color(0xFF3A1505)))
 
 class MainActivity : ComponentActivity() {
@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
         val audio = Audio(this, store).also { this.audio = it }
         setContent { MaterialTheme(darkColorScheme(primary = Color(0xFFFFB703), onPrimary = Color(0xFF2B1208))) {
             var screen by remember { mutableStateOf(Screen.Menu) }
+            var stage by remember { mutableIntStateOf(1) }
             var mode by remember { mutableStateOf(Mode.Classic) }
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { audio.syncMusic() }
             LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { audio.pauseMusic() }
@@ -36,7 +37,8 @@ class MainActivity : ComponentActivity() {
             Box(Modifier.fillMaxSize().background(Backdrop)) {
                 when (screen) {
                     Screen.Menu -> Menu(store, onPlay = { mode = it; screen = Screen.Play }, onGo = { screen = it })
-                    Screen.Play -> PlayScreen(mode, store, audio) { screen = Screen.Menu }
+                    Screen.Play -> PlayScreen(mode, store, audio, stage) { screen = if (mode == Mode.Stage) Screen.Stages else Screen.Menu }
+                    Screen.Stages -> StageMap(store, { screen = Screen.Menu }) { stage = it; mode = Mode.Stage; screen = Screen.Play }
                     Screen.Daily -> DailyScreen(store) { screen = Screen.Menu }
                     Screen.Shop -> Shop(store) { screen = Screen.Menu }
                     Screen.Scores -> Scores(store) { screen = Screen.Menu }
