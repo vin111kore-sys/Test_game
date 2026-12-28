@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.text.style.TextAlign
 import java.util.TimeZone
 
 /** total = progress adds up over the day; otherwise it is the best single game. */
@@ -32,19 +33,21 @@ fun today(): Long {
 
 fun challenges(day: Long) = listOf(0, 3, 5).map { pool[((day + it) % pool.size).toInt()] }
 
-@Composable fun DailyScreen(store: Store, back: () -> Unit) = Page {
+@Composable fun DailyScreen(store: Store, back: () -> Unit) = Frame("Daily challenges", back, "🪙 ${store.coins}") {
     val day = today()
-    Label("Daily challenges", 30)
-    Label("New ones every day at midnight", 13)
-    challenges(day).forEachIndexed { i, c ->
-        val done = store.progress(day, i).coerceAtMost(c.target)
-        Column(Modifier.fillMaxWidth().padding(6.dp).background(Color(0xCC2B1208), RoundedCornerShape(16.dp)).padding(14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Label(c.text, 17)
-            LinearProgressIndicator({ done.toFloat() / c.target }, Modifier.fillMaxWidth().padding(8.dp))
-            Label(if (done >= c.target) "Done! +${c.reward} coins" else "$done/${c.target}  •  ${c.reward} coins", 14, Color(0xFFFFE15A))
+    Row(Modifier.fillMaxWidth()) {
+        challenges(day).forEachIndexed { i, c ->
+            val done = store.progress(day, i).coerceAtMost(c.target)
+            val complete = done >= c.target
+            Column(Modifier.weight(1f).padding(6.dp).height(200.dp).panel(if (complete) Leaf else Color(0xFFB7791F)).padding(14.dp),
+                Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
+                Label(if (complete) "✅" else "🎯", 30)
+                Text(c.text, color = Color.White, fontSize = 17.sp, textAlign = TextAlign.Center)
+                LinearProgressIndicator({ done.toFloat() / c.target }, Modifier.fillMaxWidth(), color = Leaf)
+                Label(if (complete) "Done! +${c.reward}" else "$done/${c.target}  •  🪙 ${c.reward}", 15, Gold)
+            }
         }
     }
-    Label("Wallet: ${store.coins} coins", 18)
-    Choice("Back", back)
+    Spacer(Modifier.height(8.dp))
+    Label("New challenges every day at midnight", 13)
 }

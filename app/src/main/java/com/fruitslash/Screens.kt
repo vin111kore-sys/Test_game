@@ -35,28 +35,40 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 @Composable fun Page(content: @Composable ColumnScope.() -> Unit) = Column(
     Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.Center, Alignment.CenterHorizontally, content)
 
-@Composable fun Scores(store: Store, back: () -> Unit) = Page {
-    Label("High scores", 34)
-    Mode.entries.forEach { m ->
-        Spacer(Modifier.height(12.dp)); Label(m.title, 22, Color(0xFFFFB703))
-        Label(store.scores(m).joinToString("   ").ifEmpty { "Play a round to set a score" })
+@Composable fun Scores(store: Store, back: () -> Unit) = Frame("High scores", back) {
+    Row(Modifier.fillMaxWidth()) {
+        Mode.entries.forEach { m ->
+            Column(Modifier.weight(1f).padding(5.dp).height(180.dp).panel(Color(0xFFB7791F)).padding(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Label(m.title, 20, Gold)
+                val top = store.scores(m)
+                if (top.isEmpty()) Label("No score yet", 13)
+                top.forEachIndexed { i, v -> Label("${i + 1}.  $v", if (i == 0) 20 else 16) }
+            }
+        }
     }
-    Spacer(Modifier.height(20.dp))
-    Label("Games played: ${store.stat("games")}")
-    Label("Fruit sliced: ${store.stat("fruit")}")
-    Label("Bombs hit: ${store.stat("bombs")}")
-    Label("Best combo: ${store.stat("combo")}")
-    Choice("Back", back)
+    Row(Modifier.fillMaxWidth().padding(6.dp).panel(Color(0xFFB7791F)).padding(10.dp), Arrangement.SpaceEvenly) {
+        Label("Games ${store.stat("games")}", 15)
+        Label("Fruit ${store.stat("fruit")}", 15)
+        Label("Bombs ${store.stat("bombs")}", 15)
+        Label("Best combo ${store.stat("combo")}", 15)
+    }
 }
 
-@Composable fun Settings(store: Store, audio: Audio, back: () -> Unit) = Page {
+@Composable fun Settings(store: Store, audio: Audio, back: () -> Unit) = Frame("Settings", back) {
     var music by remember { mutableStateOf(store.music) }
     var sfx by remember { mutableStateOf(store.sfx) }
-    Label("Settings", 34)
-    Choice(if (music) "Music: on" else "Music: off") { music = !music; store.music = music; audio.syncMusic() }
-    Choice(if (sfx) "Sound effects: on" else "Sound effects: off") { sfx = !sfx; store.sfx = sfx }
-    Choice("Back", back)
+    Column(Modifier.width(420.dp).padding(top = 20.dp).panel(Color(0xFFB7791F)).padding(20.dp)) {
+        Toggle("🎵  Music", music) { music = it; store.music = it; audio.syncMusic() }
+        Toggle("🔊  Sound effects", sfx) { sfx = it; store.sfx = it }
+    }
 }
+
+@Composable private fun Toggle(text: String, on: Boolean, change: (Boolean) -> Unit) =
+    Row(Modifier.fillMaxWidth().padding(6.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Label(text, 20)
+        Switch(on, change)
+    }
 
 @Composable fun PlayScreen(mode: Mode, store: Store, audio: Audio, quit: () -> Unit) {
     var round by remember { mutableIntStateOf(0) }
@@ -139,9 +151,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
                 if (mode == Mode.Classic) Color(0xFFFF5C7A) else Color.White)
             TextButton({ if (!game.over) paused = true }) { Label("II", 26) }
         }
-        Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Label("Best ${maxOf(best, game.score)}   •   Blast ${game.charge}/${game.blastTarget}", 15, Color(0xFFFFE15A))
-            LinearProgressIndicator({ game.charge.toFloat() / game.blastTarget }, Modifier.width(220.dp).height(8.dp), color = Color(0xFFFFB703))
+        Column(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 72.dp, end = 16.dp), horizontalAlignment = Alignment.End) {
+            Label("Best ${maxOf(best, game.score)}", 14, Color(0xFFFFE15A))
+            Label("Blast ${game.charge}/${game.blastTarget}", 12)
+            LinearProgressIndicator({ game.charge.toFloat() / game.blastTarget }, Modifier.width(100.dp).height(6.dp), color = Color(0xFFFFB703))
         }
         if (paused || game.over) Box(Modifier.fillMaxSize().background(Color(0xCC14081F))) {
             Page {

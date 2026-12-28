@@ -39,7 +39,7 @@ private val gold = Color(0xFFFFD43B)
                     }
                 }
             }
-            drawRect(Color(0x55000000))
+            drawRect(Color(0x99000000))
         }
         // landscape: wallet and logo on the left, modes and tiles on the right
         Row(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
@@ -58,7 +58,6 @@ private val gold = Color(0xFFFFD43B)
                     Spacer(Modifier.width(8.dp))
                     Label("+", 22, Color(0xFF3DE08A))
                 }
-                Label("Blade: ${Blade.entries[store.blade].title}", 13)
             }
             // logo
             Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
@@ -72,6 +71,7 @@ private val gold = Color(0xFFFFD43B)
                 Column(Modifier.scale(pulse), horizontalAlignment = Alignment.CenterHorizontally) {
                     Logo("FRUIT", Color(0xFFFF4D4D))
                     Logo("SLASH", Color(0xFF6BE04B))
+                    Label("Blade: ${Blade.entries[store.blade].title}", 13)
                 }
             }
             }
@@ -112,7 +112,7 @@ private val gold = Color(0xFFFFD43B)
         .border(2.dp, Color(0x88FFFFFF), RoundedCornerShape(22.dp))
         .clickable(onClick = onClick).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(Modifier.fillMaxWidth().height(46.dp)) {
-            translate(center.x, center.y) { scale(density * 0.6f, Offset.Zero) { fruit(icon, false) } }
+            translate(center.x, center.y) { scale(density * 0.6f, Offset.Zero) { fruit(icon, m == Mode.Zen) } }
         }
         Label(m.title, 22)
         Label("Best $best", 13, gold)

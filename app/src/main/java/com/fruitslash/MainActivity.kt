@@ -1,6 +1,13 @@
 package com.fruitslash
 
 import android.os.Bundle
+import android.os.Build
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
 import androidx.compose.foundation.background
@@ -20,7 +27,7 @@ class MainActivity : ComponentActivity() {
         Sprites.load(resources, packageName)
         val store = Store(this)
         val audio = Audio(this, store).also { this.audio = it }
-        setContent {
+        setContent { MaterialTheme(darkColorScheme(primary = Color(0xFFFFB703), onPrimary = Color(0xFF2B1208))) {
             var screen by remember { mutableStateOf(Screen.Menu) }
             var mode by remember { mutableStateOf(Mode.Classic) }
             LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { audio.syncMusic() }
@@ -36,8 +43,22 @@ class MainActivity : ComponentActivity() {
                     Screen.Settings -> Settings(store, audio) { screen = Screen.Menu }
                 }
             }
+        } }
+    }
+    /** Full screen; a swipe from the edge shows the phone's bars for a moment. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) return
+        if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
         }
     }
+
     private var audio: Audio? = null
     override fun onDestroy() { audio?.release(); super.onDestroy() }
 }
