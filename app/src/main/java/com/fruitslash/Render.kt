@@ -31,14 +31,14 @@ private fun DrawScope.sprite(name: String, alpha: Float = 1f, filter: ColorFilte
 
 fun DrawScope.fruit(f: Fruit, cutFace: Boolean) = sprite(f.name.lowercase() + if (cutFace) "_cut" else "")
 
-fun DrawScope.wood(h: Float) {
-    for (i in 0..5) {
-        val x = i * W / 6
-        drawRect(Color(if (i % 2 == 0) 0xFF9C4A1A else 0xFF8A3E14), Offset(x, 0f), Size(W / 6, h))
+fun DrawScope.wood(w: Float, h: Float) {
+    for (i in 0..(w / 80).toInt()) {
+        val x = i * 80f
+        drawRect(Color(if (i % 2 == 0) 0xFF9C4A1A else 0xFF8A3E14), Offset(x, 0f), Size(80f, h))
         drawLine(Color(0xFF4A1E08), Offset(x, 0f), Offset(x, h), 3f)
         for (j in 1..3) drawLine(Color(0x22000000), Offset(x + j * 16, (i * 97f + j * 131) % h), Offset(x + j * 16, (i * 97f + j * 131) % h + 160), 2f)
     }
-    drawRect(Brush.radialGradient(listOf(Color(0x33FFC15E), Color(0xAA1C0700)), Offset(W / 2, h * 0.45f), h * 0.7f), size = Size(W, h))
+    drawRect(Brush.radialGradient(listOf(Color(0x33FFC15E), Color(0xAA1C0700)), Offset(w / 2, h / 2), w * 0.6f), size = Size(w, h))
 }
 
 fun DrawScope.knife(at: Offset, angle: Float, tint: Color) = withTransform({
@@ -115,6 +115,6 @@ fun DrawScope.world(g: Game) {
     }
     g.popups.forEach {
         text.color = android.graphics.Color.argb((it.life * 255).toInt().coerceIn(0, 255), 255, 230, 90)
-        drawContext.canvas.nativeCanvas.drawText(it.text, it.at.x.coerceIn(100f, 300f), it.at.y - (1 - it.life) * 50, text)
+        drawContext.canvas.nativeCanvas.drawText(it.text, it.at.x.coerceIn(120f, g.width - 120f), it.at.y - (1 - it.life) * 50, text)
     }
 }

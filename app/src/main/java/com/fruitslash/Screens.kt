@@ -69,7 +69,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
     val saved = remember(round) { store.coins }
     val bump = remember { Animatable(1f) }
     LaunchedEffect(game.landed) { if (game.landed > 0) { bump.snapTo(1.3f); bump.animateTo(1f) } }
-    var canvasWidth by remember { mutableFloatStateOf(1f) }
+    var canvasHeight by remember { mutableFloatStateOf(1f) }
     var blade by remember(round) { mutableStateOf<Offset?>(null) }
     val heading = remember(round) { floatArrayOf(-45f) }
     LaunchedEffect(game, paused) {
@@ -90,7 +90,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize().pointerInput(game, paused) {
             if (!paused) awaitEachGesture {
-                val k = W / size.width
+                val k = SIDE / size.height
                 var prev = awaitFirstDown().position * k
                 blade = prev
                 while (true) {
@@ -110,11 +110,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
             }
         }) {
             frame // redraw each frame without recomposing
-            val k = size.width / W
-            canvasWidth = size.width
-            game.height = size.height / k
+            val k = size.height / SIDE
+            canvasHeight = size.height
+            game.width = size.width / k
             scale(k, Offset.Zero) {
-                wood(game.height)
+                wood(game.width, game.height)
                 world(game)
                 for (i in 1 until trail.size)
                     {
@@ -129,7 +129,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
         Row(Modifier.fillMaxWidth().safeDrawingPadding().padding(16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column {
                 Label("${game.score}", 36, Color(0xFFFFE15A))
-                Row(Modifier.onGloballyPositioned { game.wallet = it.boundsInRoot().center * (W / canvasWidth) }
+                Row(Modifier.onGloballyPositioned { game.wallet = it.boundsInRoot().center * (SIDE / canvasHeight) }
                     .scale(bump.value).background(Color(0xDD2B1208), RoundedCornerShape(50))
                     .border(2.dp, Color(0xFFFFD43B), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 4.dp)) {
                     Label("🪙 ${saved + game.landed}", 18, Color(0xFFFFD43B))

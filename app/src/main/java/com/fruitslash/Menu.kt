@@ -26,13 +26,13 @@ private val gold = Color(0xFFFFD43B)
     Box(Modifier.fillMaxSize()) {
         // wooden board with fruit drifting upwards
         Canvas(Modifier.fillMaxSize()) {
-            val k = size.width / W
-            val h = size.height / k
+            val k = size.height / SIDE
+            val w = size.width / k
             scale(k, Offset.Zero) {
-                wood(h)
+                wood(w, SIDE)
                 Fruit.entries.forEachIndexed { i, f ->
-                    val y = h + 80 - ((time + i * 0.0625f) % 1f) * (h + 160)
-                    translate(30f + (i * 137) % 340, y) {
+                    val y = SIDE + 80 - ((time + i * 0.0625f) % 1f) * (SIDE + 160)
+                    translate(30f + (i * 137) % (w - 60), y) {
                         rotate(time * 360f * (if (i % 2 == 0) 1 else -1) + i * 50, Offset.Zero) {
                             scale(0.75f, Offset.Zero) { fruit(f, i % 3 == 0) }
                         }
@@ -41,7 +41,9 @@ private val gold = Color(0xFFFFD43B)
             }
             drawRect(Color(0x55000000))
         }
-        Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // landscape: wallet and logo on the left, modes and tiles on the right
+        Row(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(0.85f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             // wallet
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xDD2B1208)).border(2.dp, gold, RoundedCornerShape(50))
@@ -72,6 +74,8 @@ private val gold = Color(0xFFFFD43B)
                     Logo("SLASH", Color(0xFF6BE04B))
                 }
             }
+            }
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.Center) {
             // modes
             Mode.entries.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth()) {
@@ -83,6 +87,7 @@ private val gold = Color(0xFFFFD43B)
                 Tile("🗡️", "Blades", Modifier.weight(1f)) { onGo(Screen.Shop) }
                 Tile("🏆", "Scores", Modifier.weight(1f)) { onGo(Screen.Scores) }
                 Tile("⚙️", "Settings", Modifier.weight(1f)) { onGo(Screen.Settings) }
+            }
             }
         }
     }

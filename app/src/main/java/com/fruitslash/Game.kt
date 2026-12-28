@@ -6,8 +6,9 @@ import androidx.compose.ui.graphics.Color
 import kotlin.math.*
 import kotlin.random.Random
 
-const val W = 400f
-private const val G = 520f
+/** World units along the short (vertical) side of the screen. */
+const val SIDE = 400f
+private const val G = 360f
 
 enum class Mode(val title: String, val seconds: Int, val rule: String) {
     Classic("Classic", 0, "3 lives. Bombs end the run."),
@@ -40,7 +41,8 @@ class Splat(val at: Offset, val color: Color, val r: Float, var life: Float = 2.
 class Popup(val text: String, val at: Offset, var life: Float = 1f)
 
 class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> Unit) {
-    var height = 800f
+    val height = SIDE
+    var width = 890f
     val bodies = ArrayList<Body>()
     val particles = ArrayList<Particle>()
     val splats = ArrayList<Splat>()
@@ -109,11 +111,11 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
     }
 
     private fun spawn(blasting: Boolean) {
-        val x = 50 + Random.nextFloat() * 300
-        val rise = height * (0.55f + Random.nextFloat() * 0.25f)
+        val x = 80 + Random.nextFloat() * (width - 160)
+        val rise = height * (0.6f + Random.nextFloat() * 0.25f)
         val bomb = !blasting && mode != Mode.Zen && Random.nextFloat() < 0.13f
         bodies += Body(if (bomb) null else Fruit.entries.random(), x, height + 45,
-            (200 - x) * 0.35f + Random.nextFloat() * 60 - 30, -sqrt(2 * G * rise), Random.nextFloat() * 240 - 120,
+            (width / 2 - x) * 0.25f + Random.nextFloat() * 60 - 30, -sqrt(2 * G * rise), Random.nextFloat() * 240 - 120,
             power = if (blasting) 3 else if (!bomb && Random.nextFloat() < 0.07f) 1 + Random.nextInt(2) else 0)
     }
 
@@ -143,7 +145,7 @@ class Game(val mode: Mode, private val blade: Blade, private val play: (Sfx) -> 
             if (body.power != 3 && blast <= 0 && ++charge >= blastTarget) {
                 charge = 0; blast = 5f; wait = 0f; score += 20
                 bodies.removeAll { it.fruit == null }
-                popups += Popup("FRUIT BLAST! +20", Offset(W / 2, height / 2)); play(Sfx.Combo)
+                popups += Popup("FRUIT BLAST! +20", Offset(width / 2, height / 2)); play(Sfx.Combo)
             }
             combo++; comboTime = 0.22f; comboAt = c
             play(Sfx.Slice)
