@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
 import kotlin.math.*
 
-private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 26f; isFakeBoldText = true }
+private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 34f; isFakeBoldText = true }
 
 private val drop = Path().apply { moveTo(-3.2f, 0f); quadraticTo(-1f, -1f, 0f, -1f); cubicTo(1.35f, -1f, 1.35f, 1f, 0f, 1f); quadraticTo(-1f, 1f, -3.2f, 0f) }
 

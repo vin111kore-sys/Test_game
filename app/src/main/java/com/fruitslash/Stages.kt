@@ -21,10 +21,12 @@ fun fruitsAfter(cleared: Int) = starters + rewards.take(cleared / 2)
 /** Stages rotate through three goals: fruit sliced, score, and number of combos. */
 class Goal(n: Int) {
     val kind = n % 3
-    val target = when (kind) { 1 -> 15 + n; 2 -> 18 + n * 3 / 2; else -> 1 + n / 6 }
+    private val thrown = 45f / maxOf(0.65f, 1.12f - n * 0.02f) * (2f + (1 + n / 10) / 2f)
+    private val slices = (thrown * (0.6f + n * 0.01f)).toInt()
+    val target = when (kind) { 1 -> slices; 2 -> slices * 13 / 10; else -> 6 + n * 4 / 5 }
     val unit = when (kind) { 1 -> "fruit"; 2 -> "points"; else -> "combos" }
     fun value(g: Game) = when (kind) { 1 -> g.sliced; 2 -> g.score; else -> g.combos }
-    fun need(star: Int) = if (kind == 0) target + star - 1 else target * (7 + 3 * star) / 10
+    fun need(star: Int) = if (kind == 0) target + (star - 1) * 3 else target * (93 + 7 * star) / 100
 }
 
 @Composable fun StageMap(store: Store, back: () -> Unit, play: (Int) -> Unit) {

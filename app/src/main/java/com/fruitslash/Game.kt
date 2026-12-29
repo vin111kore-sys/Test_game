@@ -7,8 +7,8 @@ import kotlin.math.*
 import kotlin.random.Random
 
 /** World units along the short (vertical) side of the screen. */
-const val SIDE = 400f
-private const val G = 360f
+const val SIDE = 540f
+private const val G = 470f
 
 enum class Mode(val title: String, val seconds: Int, val rule: String) {
     Classic("Classic", 0, "3 lives. Bombs end the run."),
@@ -50,7 +50,7 @@ class Game(val mode: Mode, private val blade: Blade, val stage: Int,
     val splats = ArrayList<Splat>()
     val popups = ArrayList<Popup>()
     var score by mutableIntStateOf(0); private set
-    var lives by mutableIntStateOf(3); private set
+    var lives by mutableIntStateOf(if (mode == Mode.Stage && stage > 12) 2 else 3); private set
     var seconds by mutableIntStateOf(mode.seconds); private set
     var over by mutableStateOf(false); private set
     var flash = 0f
@@ -111,8 +111,10 @@ class Game(val mode: Mode, private val blade: Blade, val stage: Int,
         if (blast > 0) {
             if (wait <= 0) { spawn(true); wait = 0.18f }
         } else if (wait <= 0) {
-            repeat(1 + Random.nextInt(min(4, 2 + ((elapsed + stage * 2) / 20).toInt()))) { spawn(false) }
-            wait = max(0.9f, 1.9f - (elapsed + stage * 2) * 0.012f)
+            val count = if (mode == Mode.Stage) 2 + Random.nextInt(2 + stage / 10)
+                else 1 + Random.nextInt(min(4, 2 + (elapsed / 20).toInt()))
+            repeat(count) { spawn(false) }
+            wait = if (mode == Mode.Stage) max(0.65f, 1.12f - stage * 0.02f) else max(0.9f, 1.9f - elapsed * 0.012f)
             play(Sfx.Launch)
         }
     }
@@ -120,7 +122,7 @@ class Game(val mode: Mode, private val blade: Blade, val stage: Int,
     private fun spawn(blasting: Boolean) {
         val x = 80 + Random.nextFloat() * (width - 160)
         val rise = height * (0.6f + Random.nextFloat() * 0.25f)
-        val bomb = !blasting && mode != Mode.Zen && Random.nextFloat() < 0.13f
+        val bomb = !blasting && mode != Mode.Zen && Random.nextFloat() < (if (mode == Mode.Stage) 0.15f + stage * 0.003f else 0.13f)
         bodies += Body(if (bomb) null else fruits.random(), x, height + 45,
             (width / 2 - x) * 0.25f + Random.nextFloat() * 60 - 30, -sqrt(2 * G * rise), Random.nextFloat() * 240 - 120,
             power = if (blasting) 3 else if (!bomb && Random.nextFloat() < 0.07f) 1 + Random.nextInt(2) else 0)

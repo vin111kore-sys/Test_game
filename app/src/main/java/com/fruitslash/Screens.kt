@@ -142,20 +142,22 @@ import androidx.lifecycle.compose.LifecycleEventEffect
         }
         Row(Modifier.fillMaxWidth().safeDrawingPadding().padding(16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Column {
-                Label("${game.score}", 36, Color(0xFFFFE15A))
+                Label("${game.score}", 28, Color(0xFFFFE15A))
                 Row(Modifier.onGloballyPositioned { game.wallet = it.boundsInRoot().center * (SIDE / canvasHeight) }
                     .scale(bump.value).background(Color(0xDD2B1208), RoundedCornerShape(50))
-                    .border(2.dp, Color(0xFFFFD43B), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 4.dp)) {
-                    Label("🪙 ${saved + game.landed}", 18, Color(0xFFFFD43B))
+                    .border(2.dp, Color(0xFFFFD43B), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 1.dp)) {
+                    Label("🪙 ${saved + game.landed}", 12, Color(0xFFFFD43B))
                 }
             }
-            if (mode == Mode.Stage) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Label("♥".repeat(game.lives.coerceAtLeast(0)) + "  ${game.seconds}s", 22, Color(0xFFFF8FA3))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 game.score // redraw the goal when the score changes
-                Label("Stage $level: ${game.goal.value(game)}/${game.goal.target} ${game.goal.unit}", 15)
-            } else Label(if (mode == Mode.Classic) "♥".repeat(game.lives.coerceAtLeast(0)) else if (mode == Mode.Endless) "∞" else "${game.seconds}s", 28,
-                if (mode == Mode.Classic) Color(0xFFFF5C7A) else Color.White)
-            TextButton({ if (!game.over) paused = true }) { Label("II", 26) }
+                if (mode != Mode.Classic) Label(if (mode == Mode.Endless) "∞" else "${game.seconds}s", 20)
+                if (mode == Mode.Stage) Label("Stage $level: ${game.goal.value(game)}/${game.goal.target} ${game.goal.unit}", 14)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (mode == Mode.Classic || mode == Mode.Stage) Label("♥".repeat(game.lives.coerceAtLeast(0)), 22, Color(0xFFFF5C7A))
+                TextButton({ if (!game.over) paused = true }) { Label("II", 22) }
+            }
         }
         Column(Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 72.dp, end = 16.dp), horizontalAlignment = Alignment.End) {
             Label("Best ${maxOf(best, game.score)}", 14, Color(0xFFFFE15A))

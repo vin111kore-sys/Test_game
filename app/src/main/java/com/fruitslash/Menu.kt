@@ -47,16 +47,16 @@ private val gold = Color(0xFFFFD43B)
             // wallet
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0xDD2B1208)).border(2.dp, gold, RoundedCornerShape(50))
-                    .clickable { onGo(Screen.Shop) }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Canvas(Modifier.size(24.dp)) {
+                    .clickable { onGo(Screen.Shop) }.padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Canvas(Modifier.size(16.dp)) {
                         drawCircle(Color(0xFFB7791F))
                         drawCircle(gold, size.minDimension * 0.38f)
                         drawCircle(Color(0xFFFFF3B0), size.minDimension * 0.14f, center * 0.75f)
                     }
                     Spacer(Modifier.width(8.dp))
-                    Label("${store.coins}", 22, gold)
+                    Label("${store.coins}", 14, gold)
                     Spacer(Modifier.width(8.dp))
-                    Label("+", 22, Color(0xFF3DE08A))
+                    Label("+", 14, Color(0xFF3DE08A))
                 }
             }
             // logo
@@ -75,22 +75,22 @@ private val gold = Color(0xFFFFD43B)
                 }
             }
             }
-            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), Arrangement.Center) {
-            // modes
-            Box(Modifier.fillMaxWidth().padding(5.dp).panel(Leaf).clickable { onGo(Screen.Stages) }.padding(10.dp), Alignment.Center) {
-                Label("🗺️  STAGES   ${store.cleared()}/$STAGES", 22, gold)
-            }
-            Mode.entries.filter { it != Mode.Stage }.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth()) {
-                    pair.forEach { m -> ModeCard(m, store.scores(m).firstOrNull() ?: 0, Modifier.weight(1f)) { onPlay(m) } }
+            // weights share the height, so nothing is ever cut off
+            Column(Modifier.weight(1.1f).fillMaxHeight(), Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.fillMaxWidth().panel(Leaf).clickable { onGo(Screen.Stages) }.padding(vertical = 6.dp), Alignment.Center) {
+                    Label("🗺️  STAGES   ${store.cleared()}/$STAGES", 18, gold)
                 }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Tile("🎯", "Daily $done/3", Modifier.weight(1f)) { onGo(Screen.Daily) }
-                Tile("🗡️", "Blades", Modifier.weight(1f)) { onGo(Screen.Shop) }
-                Tile("🏆", "Scores", Modifier.weight(1f)) { onGo(Screen.Scores) }
-                Tile("⚙️", "Settings", Modifier.weight(1f)) { onGo(Screen.Settings) }
-            }
+                Mode.entries.filter { it != Mode.Stage }.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth().weight(1f), Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { m -> ModeCard(m, store.scores(m).firstOrNull() ?: 0, Modifier.weight(1f).fillMaxHeight()) { onPlay(m) } }
+                    }
+                }
+                Row(Modifier.fillMaxWidth()) {
+                    Tile("🎯", "$done/3", Modifier.weight(1f)) { onGo(Screen.Daily) }
+                    Tile("🗡️", "Blades", Modifier.weight(1f)) { onGo(Screen.Shop) }
+                    Tile("🏆", "Scores", Modifier.weight(1f)) { onGo(Screen.Scores) }
+                    Tile("⚙️", "Set", Modifier.weight(1f)) { onGo(Screen.Settings) }
+                }
             }
         }
     }
@@ -103,30 +103,39 @@ private val gold = Color(0xFFFFD43B)
     Text(text, style = base.copy(brush = Brush.verticalGradient(listOf(gold, color))))
 }
 
+/** Glossy card: sunburst behind a big cut fruit, outlined title and a best-score badge. */
 @Composable private fun ModeCard(m: Mode, best: Int, modifier: Modifier, onClick: () -> Unit) {
-    val (color, icon) = when (m) {
-        Mode.Classic -> Color(0xFFE5383B) to Fruit.Apple
-        Mode.Arcade -> Color(0xFF7B3FE4) to Fruit.Pineapple
-        Mode.Zen -> Color(0xFF12965A) to Fruit.Kiwi
-        Mode.Endless -> Color(0xFF1677D2) to Fruit.Orange
-        Mode.Stage -> Color(0xFFB7791F) to Fruit.Banana
+    val (color, icon, hint) = when (m) {
+        Mode.Classic -> Triple(Color(0xFFFF3D4F), Fruit.Watermelon, "3 lives")
+        Mode.Arcade -> Triple(Color(0xFF9B4DFF), Fruit.Orange, "60 sec rush")
+        Mode.Zen -> Triple(Color(0xFF00B86B), Fruit.Kiwi, "No bombs")
+        else -> Triple(Color(0xFF1E90FF), Fruit.Apple, "No limits")
     }
-    Column(modifier.padding(5.dp).shadow(8.dp, RoundedCornerShape(22.dp)).clip(RoundedCornerShape(22.dp))
-        .background(Brush.verticalGradient(listOf(lerp(color, Color.White, 0.25f), lerp(color, Color.Black, 0.3f))))
-        .border(2.dp, Color(0x88FFFFFF), RoundedCornerShape(22.dp))
-        .clickable(onClick = onClick).padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.fillMaxWidth().height(46.dp)) {
-            translate(center.x, center.y) { scale(density * 0.6f, Offset.Zero) { fruit(icon, m == Mode.Zen) } }
+    val shape = RoundedCornerShape(20.dp)
+    Box(modifier.shadow(10.dp, shape).clip(shape)
+        .background(Brush.linearGradient(listOf(lerp(color, Color.White, 0.3f), color, lerp(color, Color.Black, 0.55f))))
+        .border(3.dp, Brush.verticalGradient(listOf(Color(0xFFFFF3B0), Color(0xFFB7791F))), shape)
+        .clickable(onClick = onClick)) {
+        Canvas(Modifier.fillMaxSize()) {
+            val at = Offset(size.width * 0.8f, size.height * 0.5f)
+            for (i in 0 until 12) drawArc(Color.White.copy(alpha = 0.13f), i * 30f, 14f, true,
+                at - Offset(size.width, size.width), androidx.compose.ui.geometry.Size(size.width * 2, size.width * 2))
+            drawCircle(Color.White.copy(alpha = 0.25f), size.height * 0.36f, at)
+            translate(at.x, at.y) { rotate(-18f, Offset.Zero) { scale(size.height / 105f, Offset.Zero) { fruit(icon, true) } } }
         }
-        Label(m.title, 22)
-        Label("Best $best", 13, gold)
+        Column(Modifier.align(Alignment.CenterStart).padding(start = 12.dp)) {
+            val title = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Black)
+            Box {
+                Text(m.title.uppercase(), style = title.copy(color = Color(0xAA000000), drawStyle = Stroke(10f, join = StrokeJoin.Round)))
+                Text(m.title.uppercase(), style = title.copy(color = Color.White))
+            }
+            Label(hint, 11, Color(0xFFFFF3B0))
+            Box(Modifier.padding(top = 3.dp).background(Color(0x99000000), shape).padding(horizontal = 8.dp)) { Label("★ $best", 12, gold) }
+        }
     }
 }
 
 @Composable private fun Tile(icon: String, text: String, modifier: Modifier, onClick: () -> Unit) =
-    Column(modifier.padding(4.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xDD2B1208))
-        .border(2.dp, Color(0xFFB7791F), RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(icon, fontSize = 24.sp)
-        Label(text, 12)
+    Box(modifier.padding(horizontal = 3.dp).panel(Color(0xFFB7791F)).clickable(onClick = onClick).padding(vertical = 5.dp), Alignment.Center) {
+        Label("$icon $text", 12)
     }
