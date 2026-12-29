@@ -19,7 +19,7 @@ object Sprites {
     private val images = HashMap<String, ImageBitmap>()
     fun load(res: Resources, pkg: String) {
         val names = Fruit.entries.flatMap { listOf(it.name.lowercase(), it.name.lowercase() + "_cut") } +
-            Blade.entries.indices.map { "knife$it" }
+            Blade.entries.indices.map { "knife$it" } + listOf("bomb", "cracker")
         for (n in names) images[n] = BitmapFactory.decodeResource(res, res.getIdentifier(n, "drawable", pkg)).asImageBitmap()
     }
     operator fun get(n: String) = images.getValue(n)
@@ -69,25 +69,13 @@ fun DrawScope.world(g: Game) {
             val f = b.fruit
             if (b.power == 1 || b.power == 2) drawCircle(Brush.radialGradient(listOf(
                 if (b.power == 1) Color(0xFF4FE3FF) else Color(0xFFFFE600), Color.Transparent), Offset.Zero, 70f), 70f, Offset.Zero)
-            if (f == null && b.power == 4) rotate(b.angle, Offset.Zero) {
-                // a bundle of three firecrackers
-                for (x in -1..1) {
-                    drawRoundRect(Color(if (x == 0) 0xFFFF2D3F else 0xFFC4132B), Offset(x * 17f - 8, -26f), Size(16f, 54f), CornerRadius(5f))
-                    drawRect(Color(0xFFFFD43B), Offset(x * 17f - 8, -18f), Size(16f, 6f))
-                    drawRect(Color(0xFFFFD43B), Offset(x * 17f - 8, 14f), Size(16f, 6f))
-                    drawLine(Color(0xFFC9A36A), Offset(x * 17f, -26f), Offset(x * 6f, -42f), 3f)
-                }
-                drawCircle(Color(0x88FFE066), 9f + (b.angle.toInt() and 3), Offset(0f, -43f))
-                drawCircle(Color.White, 4f, Offset(0f, -43f))
+            if (f == null && b.power == 4) rotate(12f * sin(b.angle / 40f), Offset.Zero) {
+                sprite("cracker")
             } else if (f == null) {
-                drawCircle(Color(0x55FF3030), 39f, Offset.Zero)
-                drawCircle(Color(0xFF171717), 30f, Offset.Zero)
-                drawCircle(Color.White, 13f, Offset(0f, -3f))
-                drawRoundRect(Color.White, Offset(-8f, 5f), Size(16f, 10f), CornerRadius(3f))
-                for (x in intArrayOf(-5, 5)) drawCircle(Color.Black, 4f, Offset(x.toFloat(), -3f))
-                drawCircle(Color.White.copy(alpha = 0.35f), 5f, Offset(-17f, -17f))
-                drawLine(Color(0xFFC9A36A), Offset(0f, -30f), Offset(10f, -45f), 5f)
-                drawCircle(Color.Yellow, 4f + (b.angle.toInt() and 3), Offset(10f, -45f))
+                // a pulsing red halo warns that this one is dangerous
+                val glow = 52f + 6f * sin(b.angle / 12f)
+                drawCircle(Brush.radialGradient(listOf(Color(0xCCFF1E1E), Color.Transparent), Offset.Zero, glow), glow, Offset.Zero)
+                rotate(12f * sin(b.angle / 40f), Offset.Zero) { sprite("bomb") }
             } else if (b.half == 0) {
                 translate(9f, 14f) { rotate(b.angle, Offset.Zero) { sprite(f.name.lowercase(), 0.3f, ColorFilter.tint(Color.Black)) } }
                 rotate(b.angle, Offset.Zero) { fruit(f, false) }
