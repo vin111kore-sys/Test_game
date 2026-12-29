@@ -69,7 +69,17 @@ fun DrawScope.world(g: Game) {
             val f = b.fruit
             if (b.power == 1 || b.power == 2) drawCircle(Brush.radialGradient(listOf(
                 if (b.power == 1) Color(0xFF4FE3FF) else Color(0xFFFFE600), Color.Transparent), Offset.Zero, 70f), 70f, Offset.Zero)
-            if (f == null) {
+            if (f == null && b.power == 4) rotate(b.angle, Offset.Zero) {
+                // a bundle of three firecrackers
+                for (x in -1..1) {
+                    drawRoundRect(Color(if (x == 0) 0xFFFF2D3F else 0xFFC4132B), Offset(x * 17f - 8, -26f), Size(16f, 54f), CornerRadius(5f))
+                    drawRect(Color(0xFFFFD43B), Offset(x * 17f - 8, -18f), Size(16f, 6f))
+                    drawRect(Color(0xFFFFD43B), Offset(x * 17f - 8, 14f), Size(16f, 6f))
+                    drawLine(Color(0xFFC9A36A), Offset(x * 17f, -26f), Offset(x * 6f, -42f), 3f)
+                }
+                drawCircle(Color(0x88FFE066), 9f + (b.angle.toInt() and 3), Offset(0f, -43f))
+                drawCircle(Color.White, 4f, Offset(0f, -43f))
+            } else if (f == null) {
                 drawCircle(Color(0x55FF3030), 39f, Offset.Zero)
                 drawCircle(Color(0xFF171717), 30f, Offset.Zero)
                 drawCircle(Color.White, 13f, Offset(0f, -3f))

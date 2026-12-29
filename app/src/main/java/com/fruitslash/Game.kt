@@ -50,11 +50,13 @@ class Game(val mode: Mode, private val blade: Blade, val stage: Int,
     val splats = ArrayList<Splat>()
     val popups = ArrayList<Popup>()
     var score by mutableIntStateOf(0); private set
-    var lives by mutableIntStateOf(if (mode == Mode.Stage && stage > 12) 2 else 3); private set
+    var lives by mutableIntStateOf(3); private set
     var seconds by mutableIntStateOf(mode.seconds); private set
     var over by mutableStateOf(false); private set
     var flash = 0f
-    var combos = 0; private set
+    var combos by mutableIntStateOf(0); private set
+    /** Fruit taken off the stage count by crackers. */
+    var lost by mutableIntStateOf(0); private set
     private var timeUp = false
     val goal = Goal(stage)
     /** 0 = failed. Stars only count when the full time was survived. */
@@ -122,10 +124,11 @@ class Game(val mode: Mode, private val blade: Blade, val stage: Int,
     private fun spawn(blasting: Boolean) {
         val x = 80 + Random.nextFloat() * (width - 160)
         val rise = height * (0.6f + Random.nextFloat() * 0.25f)
-        val bomb = !blasting && mode != Mode.Zen && Random.nextFloat() < (if (mode == Mode.Stage) 0.15f + stage * 0.003f else 0.13f)
-        bodies += Body(if (bomb) null else fruits.random(), x, height + 45,
+        val bomb = !blasting && mode != Mode.Zen && Random.nextFloat() < (if (mode == Mode.Stage) 0.07f + stage * 0.002f else 0.13f)
+        val cracker = !bomb && !blasting && mode != Mode.Zen && Random.nextFloat() < 0.07f
+        bodies += Body(if (bomb || cracker) null else fruits.random(), x, height + 45,
             (width / 2 - x) * 0.25f + Random.nextFloat() * 60 - 30, -sqrt(2 * G * rise), Random.nextFloat() * 240 - 120,
-            power = if (blasting) 3 else if (!bomb && Random.nextFloat() < 0.07f) 1 + Random.nextInt(2) else 0)
+            power = if (cracker) 4 else if (blasting) 3 else if (!bomb && Random.nextFloat() < 0.07f) 1 + Random.nextInt(2) else 0)
     }
 
     fun swipe(a: Offset, b: Offset) {
@@ -139,7 +142,7 @@ class Game(val mode: Mode, private val blade: Blade, val stage: Int,
             if ((a + d * t - c).getDistance() > (body.fruit?.r ?: 30f)) continue
             bodies.remove(body)
             val f = body.fruit
-            if (f == null) { explode(c); continue }
+            if (f == null) { if (body.power == 4) crack(c) else explode(c); continue }
             val cut = atan2(d.y, d.x)
             for (side in intArrayOf(-1, 1)) bodies += Body(f, body.x, body.y,
                 body.vx - sin(cut) * 110 * side, body.vy * 0.4f + cos(cut) * 110 * side,
@@ -178,12 +181,21 @@ class Game(val mode: Mode, private val blade: Blade, val stage: Int,
         }
     }
 
+    /** A cracker costs 10 points and 10 fruit (2 combos in combo stages) but does not end the game. */
+    private fun crack(at: Offset) {
+        play(Sfx.Bomb); flash = 0.4f; combo = 0
+        for (color in listOf(0xFFFF3D4F, 0xFFFFD43B, 0xFF4FE3FF, 0xFF6BE04B)) burst(at, Color(color), 16)
+        score = max(0, score - 10)
+        lost += minOf(10, max(0, sliced - lost))
+        combos = max(0, combos - 2)
+        popups += Popup("CRACKER  -10", at)
+    }
+
     private fun explode(at: Offset) {
         play(Sfx.Bomb); flash = 1f; bombsHit++; combo = 0
         burst(at, Color(0xFFFFB703), 40); burst(at, Color.DarkGray, 30)
         when (mode) {
-            Mode.Classic -> finish()
-            Mode.Stage -> if (--lives <= 0) finish()
+            Mode.Classic, Mode.Stage -> finish()
             else -> { score = max(0, score - 10); popups += Popup("-10", at) }
         }
     }

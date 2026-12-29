@@ -150,12 +150,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                game.score // redraw the goal when the score changes
+                game.score; game.lost // redraw the goal when these change
                 if (mode != Mode.Classic) Label(if (mode == Mode.Endless) "∞" else "${game.seconds}s", 20)
                 if (mode == Mode.Stage) Label("Stage $level: ${game.goal.value(game)}/${game.goal.target} ${game.goal.unit}", 14)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (mode == Mode.Classic || mode == Mode.Stage) Label("♥".repeat(game.lives.coerceAtLeast(0)), 22, Color(0xFFFF5C7A))
+                if (mode == Mode.Classic) Label("♥".repeat(game.lives.coerceAtLeast(0)), 22, Color(0xFFFF5C7A))
                 TextButton({ if (!game.over) paused = true }) { Label("II", 22) }
             }
         }

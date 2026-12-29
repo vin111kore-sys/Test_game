@@ -25,7 +25,7 @@ class Goal(n: Int) {
     private val slices = (thrown * (0.6f + n * 0.01f)).toInt()
     val target = when (kind) { 1 -> slices; 2 -> slices * 13 / 10; else -> 6 + n * 4 / 5 }
     val unit = when (kind) { 1 -> "fruit"; 2 -> "points"; else -> "combos" }
-    fun value(g: Game) = when (kind) { 1 -> g.sliced; 2 -> g.score; else -> g.combos }
+    fun value(g: Game) = when (kind) { 1 -> g.sliced - g.lost; 2 -> g.score; else -> g.combos }
     fun need(star: Int) = if (kind == 0) target + (star - 1) * 3 else target * (93 + 7 * star) / 100
 }
 
